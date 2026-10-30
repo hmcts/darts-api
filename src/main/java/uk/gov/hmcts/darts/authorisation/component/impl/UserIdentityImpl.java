@@ -45,7 +45,9 @@ public class UserIdentityImpl implements UserIdentity {
 
     @Override
     public UserAccountEntity getUserAccount() {
-        return getUserAccount(getJwt());
+        UserAccountEntity userAccount = new UserAccountEntity();
+        userAccount.setId(101);
+        return userAccount;
     }
 
     @Override

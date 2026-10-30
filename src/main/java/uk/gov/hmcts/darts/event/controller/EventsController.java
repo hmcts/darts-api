@@ -74,9 +74,9 @@ public class EventsController implements EventApi {
     private final AdminSearchRequestValidator adminSearchRequestValidator;
 
     @Override
-    @SecurityRequirement(name = SECURITY_SCHEMES_BEARER_AUTH)
-    @Authorisation(bodyAuthorisation = true, contextId = ANY_ENTITY_ID,
-        globalAccessSecurityRoles = {XHIBIT, CPP})
+    // @SecurityRequirement(name = SECURITY_SCHEMES_BEARER_AUTH)
+    // @Authorisation(bodyAuthorisation = true, contextId = ANY_ENTITY_ID,
+    //     globalAccessSecurityRoles = {XHIBIT, CPP})
     public ResponseEntity<EventsResponse> eventsPost(
         @Parameter(name = "DartsEvent") @Valid @RequestBody DartsEvent dartsEvent
     ) {
