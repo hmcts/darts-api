@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.darts.audio.service.AudioDiscoverySpikeService;
+import uk.gov.hmcts.darts.audio.service.AudioFileDiscoveryService;
 import uk.gov.hmcts.darts.common.repository.AutomatedTaskRepository;
 import uk.gov.hmcts.darts.common.repository.UserAccountRepository;
 import uk.gov.hmcts.darts.testutils.PostgresIntegrationBase;
@@ -32,6 +33,9 @@ class AudioSpikeTasksIntTest extends PostgresIntegrationBase {
     @MockitoBean
     private AudioDiscoverySpikeService service;
 
+    @MockitoBean
+    private AudioFileDiscoveryService discoveryService;
+
     @ParameterizedTest
     @CsvSource({
         "AudioSpikeCvp,-58", "AudioSpikeCvpExternal,-55", "AudioSpikeCar,-56",
@@ -55,9 +59,9 @@ class AudioSpikeTasksIntTest extends PostgresIntegrationBase {
         combined.runTask();
         faulty.runTask();
 
-        verify(service).scanCvp(1000);
+        verify(discoveryService).discoverCvp(1000);
         verify(service).scanCvpExternal(1000);
-        verify(service).scanCar(1000);
+        verify(discoveryService).discoverCar(1000);
         verify(service).scan(true, true, 1000);
         verify(service).scanCombinedFaulty(1000);
     }

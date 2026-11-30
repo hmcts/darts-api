@@ -1,7 +1,7 @@
 package uk.gov.hmcts.darts.task.runner.impl;
 
 import org.springframework.stereotype.Component;
-import uk.gov.hmcts.darts.audio.service.AudioDiscoverySpikeService;
+import uk.gov.hmcts.darts.audio.service.AudioFileDiscoveryService;
 import uk.gov.hmcts.darts.common.repository.AutomatedTaskRepository;
 import uk.gov.hmcts.darts.log.api.LogApi;
 import uk.gov.hmcts.darts.task.api.AutomatedTaskName;
@@ -12,17 +12,17 @@ import uk.gov.hmcts.darts.task.service.LockService;
 @Component
 public class AudioSpikeCarAutomatedTask extends AbstractLockableAutomatedTask<AudioSpikeCarAutomatedTaskConfig>
     implements AutoloadingManualTask {
-    private final AudioDiscoverySpikeService service;
+    private final AudioFileDiscoveryService service;
 
     public AudioSpikeCarAutomatedTask(AutomatedTaskRepository repository, AudioSpikeCarAutomatedTaskConfig config,
-                                   LogApi logApi, LockService lockService, AudioDiscoverySpikeService service) {
+                                   LogApi logApi, LockService lockService, AudioFileDiscoveryService service) {
         super(repository, config, logApi, lockService);
         this.service = service;
     }
 
     @Override
     protected void runTask() {
-        service.scanCar(getAutomatedTaskBatchSize());
+        service.discoverCar(getAutomatedTaskBatchSize());
     }
 
     @Override
