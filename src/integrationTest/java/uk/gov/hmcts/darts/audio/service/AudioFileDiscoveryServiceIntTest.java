@@ -173,6 +173,21 @@ class AudioFileDiscoveryServiceIntTest extends PostgresIntegrationBase {
     }
 
     @Test
+    void insertNewFiles_countsOnlyNewPaths_andBindsSpecialCharacters() {
+        String path = "https://test/container/file'); DROP TABLE example; --";
+        var existing = new DiscoveredAudioFile(path, PREVIOUS_TIME);
+        var fresh = new DiscoveredAudioFile("https://test/container/fresh", START_TIME);
+        assertThat(queue.insertNewFiles(List.of())).isZero();
+        assertThat(queue.insertNewFiles(List.of(existing))).isEqualTo(1);
+        assertThat(queue.insertNewFiles(List.of(existing, fresh, fresh))).isEqualTo(1);
+        assertThat(queueCount()).isEqualTo(2);
+        assertThat(jdbc.queryForObject("""
+            SELECT source_last_modified_ts_utc FROM darts.external_audio_file_to_ingest_from_blob_store
+            WHERE source_full_filepath = ?
+            """, java.sql.Timestamp.class, path).toInstant()).isEqualTo(PREVIOUS_TIME);
+    }
+
+    @Test
     void insertNewFiles_rejectsInvalidMetadata_whenLastModifiedMissing() {
         assertThatThrownBy(() -> jdbc.update("""
             INSERT INTO darts.external_audio_file_to_ingest_from_blob_store (source_full_filepath)
