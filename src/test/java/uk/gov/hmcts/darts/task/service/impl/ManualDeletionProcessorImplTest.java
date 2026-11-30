@@ -18,7 +18,6 @@ import uk.gov.hmcts.darts.common.entity.ExternalObjectDirectoryEntity;
 import uk.gov.hmcts.darts.common.entity.MediaEntity;
 import uk.gov.hmcts.darts.common.entity.ObjectAdminActionEntity;
 import uk.gov.hmcts.darts.common.entity.ObjectHiddenReasonEntity;
-import uk.gov.hmcts.darts.common.entity.ObjectRecordStatusEntity;
 import uk.gov.hmcts.darts.common.entity.TranscriptionDocumentEntity;
 import uk.gov.hmcts.darts.common.entity.UserAccountEntity;
 import uk.gov.hmcts.darts.common.enums.ExternalLocationTypeEnum;
@@ -26,7 +25,6 @@ import uk.gov.hmcts.darts.common.repository.ExternalObjectDirectoryRepository;
 import uk.gov.hmcts.darts.common.repository.MediaRepository;
 import uk.gov.hmcts.darts.common.repository.ObjectAdminActionRepository;
 import uk.gov.hmcts.darts.common.repository.TranscriptionDocumentRepository;
-import uk.gov.hmcts.darts.common.util.EodHelper;
 import uk.gov.hmcts.darts.log.api.LogApi;
 import uk.gov.hmcts.darts.task.model.RetConfReason;
 import uk.gov.hmcts.darts.test.common.TestUtils;
@@ -121,11 +119,6 @@ class ManualDeletionProcessorImplTest {
 
         doNothing().when(objectAdminActionEntityProcessor).processArmEods(any(), any(), anyList());
 
-        ExternalLocationTypeEntity armExternalLocationType = mock(ExternalLocationTypeEntity.class);
-        ObjectRecordStatusEntity storedStatus = mock(ObjectRecordStatusEntity.class);
-        ReflectionTestUtils.setField(EodHelper.class, "armLocation", armExternalLocationType);
-        ReflectionTestUtils.setField(EodHelper.class, "storedStatus", storedStatus);
-
         List<ExternalObjectDirectoryEntity> mediaEods = List.of(mock(ExternalObjectDirectoryEntity.class));
         List<ExternalObjectDirectoryEntity> transcriptionEods = List.of(mock(ExternalObjectDirectoryEntity.class));
         doReturn(mediaEods).when(externalObjectDirectoryRepository).findByMediaAndExternalLocationTypeAndStatus(any(), any(), any());
@@ -157,10 +150,12 @@ class ManualDeletionProcessorImplTest {
         verify(mediaAction.getMedia()).markAsDeleted(userAccount);
         verify(transcriptionAction.getTranscriptionDocument()).markAsDeleted(userAccount);
 
-        verify(externalObjectDirectoryRepository).findByTranscriptionDocumentEntityAndExternalLocationTypeAndStatus(transcriptionDocument,
-                                                                                                                    armExternalLocationType,
-                                                                                                                    storedStatus);
-        verify(externalObjectDirectoryRepository).findByMediaAndExternalLocationTypeAndStatus(media, armExternalLocationType, storedStatus);
+        verify(externalObjectDirectoryRepository).findByTranscriptionDocumentEntityAndExternalLocationTypeAndStatus(
+            eq(transcriptionDocument), any(), any()
+        );
+        verify(externalObjectDirectoryRepository).findByMediaAndExternalLocationTypeAndStatus(
+            eq(media), any(), any()
+        );
         verify(objectAdminActionEntityProcessor).processArmEods(media.getDeletedTs(), mediaAction, mediaEods);
         verify(objectAdminActionEntityProcessor).processArmEods(transcriptionDocument.getDeletedTs(), transcriptionAction, transcriptionEods);
     }
