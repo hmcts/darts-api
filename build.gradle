@@ -567,7 +567,8 @@ dependencyManagement {
 
 application {
   mainClass = 'uk.gov.hmcts.darts.Application'
-  // Native access for Netty/Tomcat in bootRun, run and distribution scripts; see README.md.
+  // Netty/Tomcat run on the classpath, so native access uses ALL-UNNAMED.
+  // Applies to bootRun, run and distribution scripts.
   applicationDefaultJvmArgs = ['--enable-native-access=ALL-UNNAMED']
 }
 
