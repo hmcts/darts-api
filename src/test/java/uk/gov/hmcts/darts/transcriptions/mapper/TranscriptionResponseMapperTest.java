@@ -76,6 +76,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 import static uk.gov.hmcts.darts.common.enums.ExternalLocationTypeEnum.ARM;
+import static uk.gov.hmcts.darts.common.enums.ExternalLocationTypeEnum.DETS;
 import static uk.gov.hmcts.darts.common.enums.ExternalLocationTypeEnum.UNSTRUCTURED;
 import static uk.gov.hmcts.darts.common.enums.ObjectRecordStatusEnum.STORED;
 import static uk.gov.hmcts.darts.test.common.TestUtils.getContentsFromFile;
@@ -347,6 +348,31 @@ class TranscriptionResponseMapperTest {
     @Test
     void mapToTranscriptionResponse_shouldSetIsArchivedFalse_whenLatestDocumentHasAStoredLocalCopy() {
         TranscriptionEntity transcriptionEntity = transcriptionWithLatestDocumentStoredAt(ARM, UNSTRUCTURED);
+
+        GetTranscriptionByIdResponse transcriptionResponse = transcriptionResponseMapper.mapToTranscriptionResponse(transcriptionEntity);
+
+        assertFalse(transcriptionResponse.getIsArchived());
+    }
+
+    @Test
+    void mapToTranscriptionResponse_shouldSetIsArchivedFalse_whenLatestDocumentHasAStoredDetsCopy() {
+        TranscriptionEntity transcriptionEntity = transcriptionWithLatestDocumentStoredAt(ARM, DETS);
+
+        GetTranscriptionByIdResponse transcriptionResponse = transcriptionResponseMapper.mapToTranscriptionResponse(transcriptionEntity);
+
+        assertFalse(transcriptionResponse.getIsArchived());
+    }
+
+    @Test
+    void mapToTranscriptionResponse_shouldUseLatestDocument_whenDeterminingIfTranscriptionIsArchived() {
+        TranscriptionEntity transcriptionEntity = transcriptionWithLatestDocumentStoredAt(ARM);
+        TranscriptionDocumentEntity olderDocument = transcriptionEntity.getTranscriptionDocumentEntities().getFirst();
+        olderDocument.setUploadedDateTime(OffsetDateTime.parse("2025-01-01T00:00:00Z"));
+
+        TranscriptionDocumentEntity latestDocument = new TranscriptionDocumentEntity();
+        latestDocument.setUploadedDateTime(OffsetDateTime.parse("2025-01-02T00:00:00Z"));
+        latestDocument.setExternalObjectDirectoryEntities(List.of(storedEodAt(UNSTRUCTURED)));
+        transcriptionEntity.setTranscriptionDocumentEntities(List.of(olderDocument, latestDocument));
 
         GetTranscriptionByIdResponse transcriptionResponse = transcriptionResponseMapper.mapToTranscriptionResponse(transcriptionEntity);
 

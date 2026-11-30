@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Limit;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -18,6 +19,7 @@ import uk.gov.hmcts.darts.common.entity.ExternalObjectDirectoryEntity;
 import uk.gov.hmcts.darts.common.entity.MediaEntity;
 import uk.gov.hmcts.darts.common.entity.ObjectAdminActionEntity;
 import uk.gov.hmcts.darts.common.entity.ObjectHiddenReasonEntity;
+import uk.gov.hmcts.darts.common.entity.ObjectRecordStatusEntity;
 import uk.gov.hmcts.darts.common.entity.TranscriptionDocumentEntity;
 import uk.gov.hmcts.darts.common.entity.UserAccountEntity;
 import uk.gov.hmcts.darts.common.enums.ExternalLocationTypeEnum;
@@ -25,6 +27,7 @@ import uk.gov.hmcts.darts.common.repository.ExternalObjectDirectoryRepository;
 import uk.gov.hmcts.darts.common.repository.MediaRepository;
 import uk.gov.hmcts.darts.common.repository.ObjectAdminActionRepository;
 import uk.gov.hmcts.darts.common.repository.TranscriptionDocumentRepository;
+import uk.gov.hmcts.darts.common.util.EodHelper;
 import uk.gov.hmcts.darts.log.api.LogApi;
 import uk.gov.hmcts.darts.task.model.RetConfReason;
 import uk.gov.hmcts.darts.test.common.TestUtils;
@@ -44,6 +47,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
@@ -101,7 +105,7 @@ class ManualDeletionProcessorImplTest {
     }
 
     @Test
-    void processShouldDeleteMediaAndTranscription() {
+    void process_shouldDeleteMediaAndTranscription_whenPendingManualDeletionActionsExist() {
         ObjectAdminActionEntity mediaAction = createObjectAdminAction(true, false);
         ObjectAdminActionEntity transcriptionAction = createObjectAdminAction(false, true);
 
@@ -125,7 +129,14 @@ class ManualDeletionProcessorImplTest {
         doReturn(transcriptionEods).when(externalObjectDirectoryRepository).findByTranscriptionDocumentEntityAndExternalLocationTypeAndStatus(any(),
                                                                                                                                               any(),
                                                                                                                                               any());
-        manualDeletionProcessor.process(123);
+        ExternalLocationTypeEntity armExternalLocationType = mock(ExternalLocationTypeEntity.class);
+        ObjectRecordStatusEntity storedStatus = mock(ObjectRecordStatusEntity.class);
+        try (MockedStatic<EodHelper> eodHelperMockedStatic = mockStatic(EodHelper.class)) {
+            eodHelperMockedStatic.when(EodHelper::armLocation).thenReturn(armExternalLocationType);
+            eodHelperMockedStatic.when(EodHelper::storedStatus).thenReturn(storedStatus);
+
+            manualDeletionProcessor.process(123);
+        }
 
         verify(mediaRepository).save(any(MediaEntity.class));
         verify(transcriptionDocumentRepository).save(any(TranscriptionDocumentEntity.class));
@@ -151,10 +162,10 @@ class ManualDeletionProcessorImplTest {
         verify(transcriptionAction.getTranscriptionDocument()).markAsDeleted(userAccount);
 
         verify(externalObjectDirectoryRepository).findByTranscriptionDocumentEntityAndExternalLocationTypeAndStatus(
-            eq(transcriptionDocument), any(), any()
+            transcriptionDocument, armExternalLocationType, storedStatus
         );
         verify(externalObjectDirectoryRepository).findByMediaAndExternalLocationTypeAndStatus(
-            eq(media), any(), any()
+            media, armExternalLocationType, storedStatus
         );
         verify(objectAdminActionEntityProcessor).processArmEods(media.getDeletedTs(), mediaAction, mediaEods);
         verify(objectAdminActionEntityProcessor).processArmEods(transcriptionDocument.getDeletedTs(), transcriptionAction, transcriptionEods);
