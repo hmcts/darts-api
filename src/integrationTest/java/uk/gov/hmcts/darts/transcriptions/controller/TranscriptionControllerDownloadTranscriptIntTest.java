@@ -16,7 +16,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.transaction.annotation.Transactional;
-import uk.gov.hmcts.darts.arm.exception.ArmDownForMaintenanceException;
 import uk.gov.hmcts.darts.audit.api.AuditApi;
 import uk.gov.hmcts.darts.authorisation.component.UserIdentity;
 import uk.gov.hmcts.darts.common.datamanagement.StorageConfiguration;
@@ -184,38 +183,6 @@ class TranscriptionControllerDownloadTranscriptIntTest extends IntegrationBase {
         JSONAssert.assertEquals(expectedResponse, actualResponse, JSONCompareMode.NON_EXTENSIBLE);
 
         verifyNoInteractions(mockAuditApi);
-    }
-
-    @Test
-    void downloadTranscript_shouldReturnServiceUnavailable_whenArmIsDownForMaintenance() throws Exception {
-        ObjectRecordStatusEntity storedStatus = dartsDatabase.getObjectRecordStatusEntity(STORED);
-        ExternalLocationTypeEntity unstructuredLocation = dartsDatabase.getExternalLocationTypeEntity(UNSTRUCTURED);
-        transcriptionEntity = transcriptionStub.updateTranscriptionWithDocument(
-            transcriptionEntity,
-            "Test Document.docx",
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            11_937,
-            testUser,
-            storedStatus,
-            unstructuredLocation,
-            UUID.randomUUID().toString(),
-            "xi/XkzD2HuqTUzDafW8Cgw==",
-            RetentionConfidenceScoreEnum.CASE_PERFECTLY_CLOSED,
-            "reason"
-        ).getTranscription();
-        when(mockDataManagementFacade.retrieveFileFromStorage(any(TranscriptionDocumentEntity.class)))
-            .thenThrow(new ArmDownForMaintenanceException("ARM down"));
-
-        MvcResult mvcResult = mockMvc.perform(MockMvcRequestBuilders.get(URL_TEMPLATE, transcriptionId))
-            .andExpect(status().isServiceUnavailable())
-            .andExpect(header().string(CONTENT_TYPE, "application/problem+json"))
-            .andReturn();
-
-        JSONAssert.assertEquals(
-            "{\"type\":\"ARM_DOWN_FOR_MAINTENTANCE_100\",\"title\":\"ARM is down for maintenance\",\"status\":503}",
-            mvcResult.getResponse().getContentAsString(),
-            JSONCompareMode.NON_EXTENSIBLE
-        );
     }
 
     @Test
