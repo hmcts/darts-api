@@ -100,7 +100,7 @@ class TranscriptionResponseMapperTest {
         transcriptionResponseMapper = spy(
             new TranscriptionResponseMapper(hearingReportingRestrictionsRepository, externalObjectDirectoryRepository)
         );
-        lenient().when(externalObjectDirectoryRepository.findStoredInUnstructuredAndDetsByTranscriptionId(any()))
+        lenient().when(externalObjectDirectoryRepository.findStoredInUnstructuredAndDetsByTranscriptionDocumentId(any()))
             .thenReturn(List.of(mock(ExternalObjectDirectoryEntity.class)));
     }
 
@@ -405,7 +405,7 @@ class TranscriptionResponseMapperTest {
     }
 
     private void mockStoredLocalEods(TranscriptionDocumentEntity transcriptionDocumentEntity, boolean storedLocally) {
-        when(externalObjectDirectoryRepository.findStoredInUnstructuredAndDetsByTranscriptionId(transcriptionDocumentEntity.getId()))
+        when(externalObjectDirectoryRepository.findStoredInUnstructuredAndDetsByTranscriptionDocumentId(transcriptionDocumentEntity.getId()))
             .thenReturn(storedLocally ? List.of(mock(ExternalObjectDirectoryEntity.class)) : List.of());
     }
 

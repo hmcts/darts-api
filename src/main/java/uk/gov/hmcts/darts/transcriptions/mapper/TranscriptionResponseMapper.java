@@ -257,7 +257,7 @@ public class TranscriptionResponseMapper {
 
     private boolean isArchived(TranscriptionDocumentEntity transcriptionDocumentEntity) {
         return externalObjectDirectoryRepository
-            .findStoredInUnstructuredAndDetsByTranscriptionId(transcriptionDocumentEntity.getId())
+            .findStoredInUnstructuredAndDetsByTranscriptionDocumentId(transcriptionDocumentEntity.getId())
             .isEmpty();
     }
 

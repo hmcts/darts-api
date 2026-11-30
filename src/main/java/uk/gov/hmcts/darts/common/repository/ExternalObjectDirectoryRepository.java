@@ -75,7 +75,7 @@ public interface ExternalObjectDirectoryRepository extends JpaRepository<Externa
         AND eod.status.id = 2
         AND eod.externalLocationType.id IN (2, 4)
         """)
-    List<ExternalObjectDirectoryEntity> findStoredInUnstructuredAndDetsByTranscriptionId(
+    List<ExternalObjectDirectoryEntity> findStoredInUnstructuredAndDetsByTranscriptionDocumentId(
         @Param("transcriptionDocumentId") Long transcriptionDocumentId
     );
 

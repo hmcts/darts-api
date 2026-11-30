@@ -254,6 +254,49 @@ class ExternalObjectDirectoryRepositoryIntTest extends PostgresIntegrationBase {
     }
 
     @Test
+    void findStoredInUnstructuredAndDetsByTranscriptionDocumentId_shouldReturnOnlyStoredLocalCopies_whenStorageRecordsVary() {
+        TranscriptionDocumentEntity transcriptionDocument = dartsPersistence.save(
+            PersistableFactory.getTranscriptionDocument().someMinimalBuilder().build().getEntity()
+        );
+        TranscriptionDocumentEntity otherTranscriptionDocument = dartsPersistence.save(
+            PersistableFactory.getTranscriptionDocument().someMinimalBuilder().build().getEntity()
+        );
+
+        ExternalObjectDirectoryEntity storedUnstructured = createTranscriptionDocumentEod(
+            transcriptionDocument, EodHelper.unstructuredLocation(), EodHelper.storedStatus()
+        );
+        ExternalObjectDirectoryEntity storedDets = createTranscriptionDocumentEod(
+            transcriptionDocument, EodHelper.detsLocation(), EodHelper.storedStatus()
+        );
+        createTranscriptionDocumentEod(transcriptionDocument, EodHelper.armLocation(), EodHelper.storedStatus());
+        createTranscriptionDocumentEod(transcriptionDocument, EodHelper.unstructuredLocation(), EodHelper.failureStatus());
+        createTranscriptionDocumentEod(otherTranscriptionDocument, EodHelper.unstructuredLocation(), EodHelper.storedStatus());
+
+        List<ExternalObjectDirectoryEntity> result = externalObjectDirectoryRepository
+            .findStoredInUnstructuredAndDetsByTranscriptionDocumentId(transcriptionDocument.getId());
+
+        assertThat(result)
+            .extracting(ExternalObjectDirectoryEntity::getId)
+            .containsExactlyInAnyOrder(storedUnstructured.getId(), storedDets.getId());
+    }
+
+    private ExternalObjectDirectoryEntity createTranscriptionDocumentEod(
+        TranscriptionDocumentEntity transcriptionDocument,
+        ExternalLocationTypeEntity externalLocationType,
+        ObjectRecordStatusEntity status
+    ) {
+        ExternalObjectDirectoryEntity eod = PersistableFactory.getExternalObjectDirectoryTestData()
+            .someMinimalBuilder()
+            .media(null)
+            .transcriptionDocumentEntity(transcriptionDocument)
+            .externalLocationType(externalLocationType)
+            .status(status)
+            .build()
+            .getEntity();
+        return dartsPersistence.save(eod);
+    }
+
+    @Test
     void findAllByStatusAndInputUploadProcessedTsBetweenAndLimit_ShouldReturnAsExpected()
         throws InvocationTargetException, NoSuchMethodException, IllegalAccessException {
         // given
