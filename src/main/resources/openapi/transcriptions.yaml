@@ -444,7 +444,7 @@ paths:
                 title: "The requested transcription cannot be found"
                 status: 404
         '503':
-          description: ARM is unavailable for maintenance
+          description: ARM is down for maintenance
           content:
             application/problem+json:
               schema:
