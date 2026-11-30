@@ -7,8 +7,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import uk.gov.hmcts.darts.authentication.config.external.ExternalAuthProviderConfigurationProperties;
 import uk.gov.hmcts.darts.authentication.exception.AuthenticationException;
 
-import java.io.Closeable;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
