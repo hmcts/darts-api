@@ -29,6 +29,6 @@ public class ExternalAudioFileToIngestRepository {
             )
             SELECT COUNT(*) FROM inserted
             """;
-        return jdbcTemplate.queryForObject(sql, Long.class, new Object[]{paths, modifiedTimes});
+        return jdbcTemplate.queryForObject(sql, Long.class, paths, modifiedTimes);
     }
 }
