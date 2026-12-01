@@ -254,7 +254,7 @@ class ExternalObjectDirectoryRepositoryIntTest extends PostgresIntegrationBase {
     }
 
     @Test
-    void findStoredInUnstructuredAndDetsByTranscriptionDocumentId_shouldReturnOnlyStoredLocalCopies_whenStorageRecordsVary() {
+    void findStoredByTranscriptionDocumentId_shouldReturnAllStoredRecords_whenStorageRecordsVary() {
         TranscriptionDocumentEntity transcriptionDocument = dartsPersistence.save(
             PersistableFactory.getTranscriptionDocument().someMinimalBuilder().build().getEntity()
         );
@@ -262,22 +262,28 @@ class ExternalObjectDirectoryRepositoryIntTest extends PostgresIntegrationBase {
             PersistableFactory.getTranscriptionDocument().someMinimalBuilder().build().getEntity()
         );
 
+        ExternalObjectDirectoryEntity storedArm = createTranscriptionDocumentEod(
+            transcriptionDocument, EodHelper.armLocation(), EodHelper.storedStatus()
+        );
         ExternalObjectDirectoryEntity storedUnstructured = createTranscriptionDocumentEod(
             transcriptionDocument, EodHelper.unstructuredLocation(), EodHelper.storedStatus()
         );
         ExternalObjectDirectoryEntity storedDets = createTranscriptionDocumentEod(
             transcriptionDocument, EodHelper.detsLocation(), EodHelper.storedStatus()
         );
-        createTranscriptionDocumentEod(transcriptionDocument, EodHelper.armLocation(), EodHelper.storedStatus());
+        ExternalObjectDirectoryEntity storedInbound = createTranscriptionDocumentEod(
+            transcriptionDocument, EodHelper.inboundLocation(), EodHelper.storedStatus()
+        );
         createTranscriptionDocumentEod(transcriptionDocument, EodHelper.unstructuredLocation(), EodHelper.failureStatus());
-        createTranscriptionDocumentEod(otherTranscriptionDocument, EodHelper.unstructuredLocation(), EodHelper.storedStatus());
+        createTranscriptionDocumentEod(transcriptionDocument, EodHelper.detsLocation(), EodHelper.failureStatus());
+        createTranscriptionDocumentEod(otherTranscriptionDocument, EodHelper.armLocation(), EodHelper.storedStatus());
 
         List<ExternalObjectDirectoryEntity> result = externalObjectDirectoryRepository
-            .findStoredInUnstructuredAndDetsByTranscriptionDocumentId(transcriptionDocument.getId());
+            .findStoredByTranscriptionDocumentId(transcriptionDocument.getId());
 
         assertThat(result)
             .extracting(ExternalObjectDirectoryEntity::getId)
-            .containsExactlyInAnyOrder(storedUnstructured.getId(), storedDets.getId());
+            .containsExactlyInAnyOrder(storedArm.getId(), storedUnstructured.getId(), storedDets.getId(), storedInbound.getId());
     }
 
     private ExternalObjectDirectoryEntity createTranscriptionDocumentEod(

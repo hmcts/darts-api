@@ -9,6 +9,7 @@ import uk.gov.hmcts.darts.common.entity.CourtCaseEntity;
 import uk.gov.hmcts.darts.common.entity.CourthouseEntity;
 import uk.gov.hmcts.darts.common.entity.CourtroomEntity;
 import uk.gov.hmcts.darts.common.entity.EventHandlerEntity;
+import uk.gov.hmcts.darts.common.entity.ExternalObjectDirectoryEntity;
 import uk.gov.hmcts.darts.common.entity.HearingEntity;
 import uk.gov.hmcts.darts.common.entity.HearingReportingRestrictionsEntity;
 import uk.gov.hmcts.darts.common.entity.ObjectAdminActionEntity;
@@ -64,6 +65,9 @@ import static java.util.Objects.isNull;
 import static java.util.Objects.nonNull;
 import static java.util.stream.Collectors.toList;
 import static org.apache.commons.collections4.ListUtils.emptyIfNull;
+import static uk.gov.hmcts.darts.common.enums.ExternalLocationTypeEnum.ARM;
+import static uk.gov.hmcts.darts.common.enums.ExternalLocationTypeEnum.DETS;
+import static uk.gov.hmcts.darts.common.enums.ExternalLocationTypeEnum.UNSTRUCTURED;
 import static uk.gov.hmcts.darts.transcriptions.util.TranscriptionUtil.getRequestedById;
 import static uk.gov.hmcts.darts.transcriptions.util.TranscriptionUtil.getRequestedByName;
 
@@ -256,9 +260,16 @@ public class TranscriptionResponseMapper {
     }
 
     private boolean isArchived(TranscriptionDocumentEntity transcriptionDocumentEntity) {
-        return externalObjectDirectoryRepository
-            .findStoredInUnstructuredAndDetsByTranscriptionDocumentId(transcriptionDocumentEntity.getId())
-            .isEmpty();
+        List<ExternalObjectDirectoryEntity> transcriptionEods = externalObjectDirectoryRepository
+            .findStoredByTranscriptionDocumentId(transcriptionDocumentEntity.getId());
+
+        boolean storedInArm = transcriptionEods.stream()
+            .anyMatch(eod -> ARM.getId().equals(eod.getExternalLocationType().getId()));
+        boolean storedLocally = transcriptionEods.stream()
+            .anyMatch(eod -> UNSTRUCTURED.getId().equals(eod.getExternalLocationType().getId())
+                || DETS.getId().equals(eod.getExternalLocationType().getId()));
+
+        return storedInArm && !storedLocally;
     }
 
     private void mapReportingRestrictions(CourtCaseEntity courtCase, GetTranscriptionByIdResponse transcriptionResponse) {
