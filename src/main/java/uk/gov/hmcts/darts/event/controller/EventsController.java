@@ -11,8 +11,13 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import uk.gov.hmcts.darts.audio.service.impl.MagistratesAudioLinkingJobOption1;
+import uk.gov.hmcts.darts.audio.service.impl.MagistratesAudioLinkingJobOption2;
+import uk.gov.hmcts.darts.audio.service.impl.MagistratesAudioLinkingJobOption3;
 import uk.gov.hmcts.darts.authorisation.annotation.Authorisation;
 import uk.gov.hmcts.darts.authorisation.component.UserIdentity;
 import uk.gov.hmcts.darts.common.model.PostAdminSearchRequest;
@@ -72,6 +77,33 @@ public class EventsController implements EventApi {
     private final DataAnonymisationService dataAnonymisationService;
     private final UserIdentity userIdentity;
     private final AdminSearchRequestValidator adminSearchRequestValidator;
+    private final MagistratesAudioLinkingJobOption1 magistratesAudioLinkingJobOption1;
+    private final MagistratesAudioLinkingJobOption2 magistratesAudioLinkingJobOption2;
+    private final MagistratesAudioLinkingJobOption3 magistratesAudioLinkingJobOption3;
+
+    @RequestMapping(method = RequestMethod.POST, value = "/events/temporary-mags-audio-linking-option1")
+    public ResponseEntity<Void> runTemporaryMagistratesAudioLinkingOption1() {
+        log.info("entering runTemporaryMagistratesAudioLinkingOption1");
+        magistratesAudioLinkingJobOption1.runNightly();
+        log.info("returning from runTemporaryMagistratesAudioLinkingOption1");
+        return ResponseEntity.noContent().build();
+    }
+
+    @RequestMapping(method = RequestMethod.POST, value = "/events/temporary-mags-audio-linking-option2")
+    public ResponseEntity<Void> runTemporaryMagistratesAudioLinkingOption2() {
+        log.info("entering runTemporaryMagistratesAudioLinkingOption2");
+        magistratesAudioLinkingJobOption2.runNightly();
+        log.info("returning from runTemporaryMagistratesAudioLinkingOption2");
+        return ResponseEntity.noContent().build();
+    }
+
+    @RequestMapping(method = RequestMethod.POST, value = "/events/temporary-mags-audio-linking-option3")
+    public ResponseEntity<Void> runTemporaryMagistratesAudioLinkingOption3() {
+        log.info("entering runTemporaryMagistratesAudioLinkingOption3");
+        magistratesAudioLinkingJobOption3.runNightly();
+        log.info("returning from runTemporaryMagistratesAudioLinkingOption3");
+        return ResponseEntity.noContent().build();
+    }
 
     @Override
     // @SecurityRequirement(name = SECURITY_SCHEMES_BEARER_AUTH)
