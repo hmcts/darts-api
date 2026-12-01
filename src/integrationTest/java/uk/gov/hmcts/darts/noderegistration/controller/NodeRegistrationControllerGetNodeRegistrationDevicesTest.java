@@ -127,6 +127,6 @@ class NodeRegistrationControllerGetNodeRegistrationDevicesTest extends Integrati
     }
 
     private String normalizeTimestamps(String json) {
-        return json.replaceAll("(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2})\\.\\d+Z", "$1Z");
+        return json.replaceAll("(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{5})\\dZ", "$1Z");
     }
 }

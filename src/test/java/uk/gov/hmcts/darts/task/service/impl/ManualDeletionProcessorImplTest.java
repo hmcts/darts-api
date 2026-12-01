@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
-import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Limit;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -47,7 +46,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
@@ -105,7 +103,7 @@ class ManualDeletionProcessorImplTest {
     }
 
     @Test
-    void process_shouldDeleteMediaAndTranscription_whenPendingManualDeletionActionsExist() {
+    void processShouldDeleteMediaAndTranscription() {
         ObjectAdminActionEntity mediaAction = createObjectAdminAction(true, false);
         ObjectAdminActionEntity transcriptionAction = createObjectAdminAction(false, true);
 
@@ -123,20 +121,18 @@ class ManualDeletionProcessorImplTest {
 
         doNothing().when(objectAdminActionEntityProcessor).processArmEods(any(), any(), anyList());
 
+        ExternalLocationTypeEntity armExternalLocationType = mock(ExternalLocationTypeEntity.class);
+        ObjectRecordStatusEntity storedStatus = mock(ObjectRecordStatusEntity.class);
+        ReflectionTestUtils.setField(EodHelper.class, "armLocation", armExternalLocationType);
+        ReflectionTestUtils.setField(EodHelper.class, "storedStatus", storedStatus);
+
         List<ExternalObjectDirectoryEntity> mediaEods = List.of(mock(ExternalObjectDirectoryEntity.class));
         List<ExternalObjectDirectoryEntity> transcriptionEods = List.of(mock(ExternalObjectDirectoryEntity.class));
         doReturn(mediaEods).when(externalObjectDirectoryRepository).findByMediaAndExternalLocationTypeAndStatus(any(), any(), any());
         doReturn(transcriptionEods).when(externalObjectDirectoryRepository).findByTranscriptionDocumentEntityAndExternalLocationTypeAndStatus(any(),
                                                                                                                                               any(),
                                                                                                                                               any());
-        ExternalLocationTypeEntity armExternalLocationType = mock(ExternalLocationTypeEntity.class);
-        ObjectRecordStatusEntity storedStatus = mock(ObjectRecordStatusEntity.class);
-        try (MockedStatic<EodHelper> eodHelperMockedStatic = mockStatic(EodHelper.class)) {
-            eodHelperMockedStatic.when(EodHelper::armLocation).thenReturn(armExternalLocationType);
-            eodHelperMockedStatic.when(EodHelper::storedStatus).thenReturn(storedStatus);
-
-            manualDeletionProcessor.process(123);
-        }
+        manualDeletionProcessor.process(123);
 
         verify(mediaRepository).save(any(MediaEntity.class));
         verify(transcriptionDocumentRepository).save(any(TranscriptionDocumentEntity.class));
@@ -161,12 +157,10 @@ class ManualDeletionProcessorImplTest {
         verify(mediaAction.getMedia()).markAsDeleted(userAccount);
         verify(transcriptionAction.getTranscriptionDocument()).markAsDeleted(userAccount);
 
-        verify(externalObjectDirectoryRepository).findByTranscriptionDocumentEntityAndExternalLocationTypeAndStatus(
-            transcriptionDocument, armExternalLocationType, storedStatus
-        );
-        verify(externalObjectDirectoryRepository).findByMediaAndExternalLocationTypeAndStatus(
-            media, armExternalLocationType, storedStatus
-        );
+        verify(externalObjectDirectoryRepository).findByTranscriptionDocumentEntityAndExternalLocationTypeAndStatus(transcriptionDocument,
+                                                                                                                    armExternalLocationType,
+                                                                                                                    storedStatus);
+        verify(externalObjectDirectoryRepository).findByMediaAndExternalLocationTypeAndStatus(media, armExternalLocationType, storedStatus);
         verify(objectAdminActionEntityProcessor).processArmEods(media.getDeletedTs(), mediaAction, mediaEods);
         verify(objectAdminActionEntityProcessor).processArmEods(transcriptionDocument.getDeletedTs(), transcriptionAction, transcriptionEods);
     }
