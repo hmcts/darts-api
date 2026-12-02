@@ -27,15 +27,13 @@ class AudioSpikeTasksIntTest extends PostgresIntegrationBase {
     private AudioSpikeCarAutomatedTask car;
     @Autowired
     private AudioSpikeCombinedAutomatedTask combined;
-    @Autowired
-    private AudioSpikeCombinedFaultyAutomatedTask faulty;
     @MockitoBean
     private AudioDiscoverySpikeService service;
 
     @ParameterizedTest
     @CsvSource({
         "AudioSpikeCvp,-58", "AudioSpikeCvpExternal,-55", "AudioSpikeCar,-56",
-        "AudioSpikeCombined,-57", "AudioSpikeCombinedFaulty,-59"
+        "AudioSpikeCombined,-57"
     })
     @Transactional
     void findByTaskName_returnsDisabledTaskAndSystemUser_whenMigrationApplied(String taskName, int userId) {
@@ -53,12 +51,10 @@ class AudioSpikeTasksIntTest extends PostgresIntegrationBase {
         external.runTask();
         car.runTask();
         combined.runTask();
-        faulty.runTask();
 
         verify(service).scanCvp(1000);
         verify(service).scanCvpExternal(1000);
         verify(service).scanCar(1000);
         verify(service).scan(true, true, 1000);
-        verify(service).scanCombinedFaulty(1000);
     }
 }
