@@ -82,6 +82,9 @@ public class EventsController implements EventApi {
     private final MagistratesAudioLinkingJobOption3 magistratesAudioLinkingJobOption3;
 
     @RequestMapping(method = RequestMethod.POST, value = "/events/temporary-mags-audio-linking-option1")
+    @SecurityRequirement(name = SECURITY_SCHEMES_BEARER_AUTH)
+    @Authorisation(contextId = ANY_ENTITY_ID,
+        globalAccessSecurityRoles = {SUPER_ADMIN})
     public ResponseEntity<Void> runTemporaryMagistratesAudioLinkingOption1() {
         log.info("entering runTemporaryMagistratesAudioLinkingOption1");
         magistratesAudioLinkingJobOption1.runNightly();
@@ -90,6 +93,9 @@ public class EventsController implements EventApi {
     }
 
     @RequestMapping(method = RequestMethod.POST, value = "/events/temporary-mags-audio-linking-option2")
+    @SecurityRequirement(name = SECURITY_SCHEMES_BEARER_AUTH)
+    @Authorisation(contextId = ANY_ENTITY_ID,
+        globalAccessSecurityRoles = {SUPER_ADMIN})
     public ResponseEntity<Void> runTemporaryMagistratesAudioLinkingOption2() {
         log.info("entering runTemporaryMagistratesAudioLinkingOption2");
         magistratesAudioLinkingJobOption2.runNightly();
@@ -98,6 +104,9 @@ public class EventsController implements EventApi {
     }
 
     @RequestMapping(method = RequestMethod.POST, value = "/events/temporary-mags-audio-linking-option3")
+    @SecurityRequirement(name = SECURITY_SCHEMES_BEARER_AUTH)
+    @Authorisation(contextId = ANY_ENTITY_ID,
+        globalAccessSecurityRoles = {SUPER_ADMIN})
     public ResponseEntity<Void> runTemporaryMagistratesAudioLinkingOption3() {
         log.info("entering runTemporaryMagistratesAudioLinkingOption3");
         magistratesAudioLinkingJobOption3.runNightly();
@@ -106,9 +115,9 @@ public class EventsController implements EventApi {
     }
 
     @Override
-    // @SecurityRequirement(name = SECURITY_SCHEMES_BEARER_AUTH)
-    // @Authorisation(bodyAuthorisation = true, contextId = ANY_ENTITY_ID,
-    //     globalAccessSecurityRoles = {XHIBIT, CPP})
+    @SecurityRequirement(name = SECURITY_SCHEMES_BEARER_AUTH)
+    @Authorisation(bodyAuthorisation = true, contextId = ANY_ENTITY_ID,
+        globalAccessSecurityRoles = {XHIBIT, CPP})
     public ResponseEntity<EventsResponse> eventsPost(
         @Parameter(name = "DartsEvent") @Valid @RequestBody DartsEvent dartsEvent
     ) {
