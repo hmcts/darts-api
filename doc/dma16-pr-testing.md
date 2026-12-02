@@ -17,7 +17,7 @@ A prefix is a case-sensitive blob-name prefix, not a filename extension filter.
 
 ## Deployment and migration
 
-V1_526 remains unchanged. New migration V1_527 renames the old AudioSpikeCvp task to
+V1_530 registers the original spike tasks. V1_531 renames the old AudioSpikeCvp task to
 AudioSpikeCvpExternal and renames its existing system user (-55), preserving identity
 access configuration. It adds the new internal AudioSpikeCvp (-58) and
 AudioSpikeCombinedFaulty (-59), both disabled. The renamed external task is disabled
@@ -84,6 +84,6 @@ limitReached=false; bounded scans reporting true may be truncated.
 ## Retired variant
 
 AudioSpikeCombinedFaulty no longer has a runner or manual-run registration. Migration
-V1_529 disables its retained database record. Use AudioSpikeCombined to test both
+V1_533 disables its retained database record. Use AudioSpikeCombined to test both
 valid containers sequentially; CVP, CAR and external tasks remain available.
 Existing Flyway checksum mismatches still require separate resolution before deployment.
