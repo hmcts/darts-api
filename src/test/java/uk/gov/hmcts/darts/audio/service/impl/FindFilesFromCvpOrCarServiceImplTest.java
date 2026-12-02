@@ -42,7 +42,7 @@ class FindFilesFromCvpOrCarServiceImplTest {
         FindFilesFromCvpOrCarServiceImpl service = new FindFilesFromCvpOrCarServiceImpl(repository, Clock.fixed(START_TIME, ZoneOffset.UTC));
 
         try (LogCaptor logCaptor = LogCaptor.forClass(FindFilesFromCvpOrCarServiceImpl.class)) {
-            service.findFilesFromCvp(batchSize);
+            service.findFiles("test-storage", "cvp", "find-files-from-cvp", batchSize);
 
             assertThat(logCaptor.getInfoLogs()).anySatisfy(message ->
                    assertThat(message).contains(
@@ -72,7 +72,7 @@ class FindFilesFromCvpOrCarServiceImplTest {
             new FindFilesFromCvpOrCarServiceImpl(repository, Clock.fixed(START_TIME, ZoneOffset.UTC));
 
         try (LogCaptor logCaptor = LogCaptor.forClass(FindFilesFromCvpOrCarServiceImpl.class)) {
-            service.findFilesFromCvp(batchSize);
+            service.findFiles("test-storage", "cvp", "find-files-from-cvp", batchSize);
 
             assertThat(logCaptor.getInfoLogs()).anySatisfy(message ->
                assertThat(message).contains(
@@ -97,7 +97,7 @@ class FindFilesFromCvpOrCarServiceImplTest {
         when(repository.findById("find-files-from-cvp")).thenThrow(failure);
         FindFilesFromCvpOrCarServiceImpl service = new FindFilesFromCvpOrCarServiceImpl(repository, Clock.fixed(START_TIME, ZoneOffset.UTC));
 
-        assertThatThrownBy(() -> service.findFilesFromCvp(1000)).isSameAs(failure);
+        assertThatThrownBy(() -> service.findFiles("test-storage", "cvp", "find-files-from-cvp", 1000)).isSameAs(failure);
 
         verify(repository, never()).save(any());
     }
@@ -109,6 +109,6 @@ class FindFilesFromCvpOrCarServiceImplTest {
         when(repository.save(any())).thenThrow(failure);
         FindFilesFromCvpOrCarServiceImpl service = new FindFilesFromCvpOrCarServiceImpl(repository, Clock.fixed(START_TIME, ZoneOffset.UTC));
 
-        assertThatThrownBy(() -> service.findFilesFromCvp(1000)).isSameAs(failure);
+        assertThatThrownBy(() -> service.findFiles("test-storage", "cvp", "find-files-from-cvp", 1000)).isSameAs(failure);
     }
 }

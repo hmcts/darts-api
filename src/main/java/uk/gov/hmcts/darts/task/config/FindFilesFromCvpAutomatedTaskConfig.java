@@ -10,4 +10,7 @@ import org.springframework.context.annotation.Configuration;
 @Setter
 @Configuration
 public class FindFilesFromCvpAutomatedTaskConfig extends AbstractAutomatedTaskConfig {
+    private String jobName;
+    private String containerName;
+    private String storageAccountName;
 }

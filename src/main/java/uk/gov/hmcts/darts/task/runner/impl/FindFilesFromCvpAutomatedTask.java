@@ -32,6 +32,7 @@ public class FindFilesFromCvpAutomatedTask extends AbstractLockableAutomatedTask
 
     @Override
     protected void runTask() {
-        findFilesFromCvpService.findFilesFromCvp(getAutomatedTaskBatchSize());
+        findFilesFromCvpService.findFiles(getConfig().getStorageAccountName(), getConfig().getContainerName(),
+                                        getConfig().getJobName(), getAutomatedTaskBatchSize());
     }
 }

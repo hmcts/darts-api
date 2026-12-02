@@ -52,6 +52,9 @@ class FindFilesFromCvpAutomatedTaskTest {
         lock.setAtLeastFor(Duration.ofMinutes(1));
         lock.setAtMostFor(Duration.ofMinutes(9));
         config.setLock(lock);
+        config.setJobName("find-files-from-cvp");
+        config.setContainerName("cvp");
+        config.setStorageAccountName("test-storage");
         task = spy(new FindFilesFromCvpAutomatedTask(repository, config, logApi, lockService, service));
         task.setLastCronExpression("0 */10 * * * *");
         taskDetails = new AutomatedTaskEntity();
@@ -92,6 +95,6 @@ class FindFilesFromCvpAutomatedTaskTest {
 
         task.runTask();
 
-        verify(service).findFilesFromCvp(batchSize);
+        verify(service).findFiles("test-storage", "cvp", "find-files-from-cvp", batchSize);
     }
 }

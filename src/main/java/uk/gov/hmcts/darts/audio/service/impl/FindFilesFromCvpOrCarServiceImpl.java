@@ -16,23 +16,22 @@ import java.time.Instant;
 @RequiredArgsConstructor
 public class FindFilesFromCvpOrCarServiceImpl implements FindFilesFromCvpOrCarService {
 
-    private static final String JOB_NAME = "find-files-from-cvp";
-
     private final JobLastSuccessfulRunTimeRepository jobLastSuccessfulRunTimeRepository;
     private final Clock clock;
 
     @Override
     @Transactional
-    public void findFilesFromCvp(int batchSize) {
+    public void findFiles(String storageAccountName, String containerName, String jobName, int batchSize) {
         Instant jobStartTime = clock.instant();
-        JobLastSuccessfulRunTimeEntity lastRun = jobLastSuccessfulRunTimeRepository.findById(JOB_NAME)
+        JobLastSuccessfulRunTimeEntity lastRun = jobLastSuccessfulRunTimeRepository.findById(jobName)
             .orElseGet(() -> {
                 JobLastSuccessfulRunTimeEntity newLastRun = new JobLastSuccessfulRunTimeEntity();
-                newLastRun.setJobName(JOB_NAME);
+                newLastRun.setJobName(jobName);
                 return newLastRun;
             });
         Instant lastSuccessfulRunTime = lastRun.getLastSuccessfulRunTimestampUtc();
-        log.info("FindFilesfromCVP job: current time UTC is {}, last successful run time UTC is {}, and batch size is {}",
+        log.info("Job {}: container={}, storageAccount={}, current time UTC is {}, last successful run time UTC is {}, and batch size is {}",
+                 jobName, containerName, storageAccountName,
                  jobStartTime,
                  lastSuccessfulRunTime == null ? "none" : lastSuccessfulRunTime,
                  batchSize);
