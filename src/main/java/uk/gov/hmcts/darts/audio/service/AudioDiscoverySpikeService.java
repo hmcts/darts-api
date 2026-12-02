@@ -13,13 +13,8 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.function.Supplier;
 
-// Spike variants share one scanner so their listing behaviour stays comparable.
-@SuppressWarnings("PMD.TooManyMethods")
 @Service
 @Slf4j
 @RequiredArgsConstructor
@@ -65,56 +60,6 @@ public class AudioDiscoverySpikeService {
         }
         run("CVP_EXTERNAL", List.of(new Source("CVP_EXTERNAL", config.getCvpSourceContainer(), config.getCvpPrefix(), true)),
             () -> factory.getBlobServiceClientWithIdentity(config.getCvpAccountUrl()), batchSize);
-    }
-
-    @SuppressWarnings("PMD.DoNotUseThreads")
-    public void scanCombinedFaulty(int batchSize) {
-        validateSettings(config.getConnectionString(), batchSize);
-        var sources = List.of(new Source(CVP, config.getCvpContainer(), config.getPrefix(), false),
-                              new Source(CAR, config.getCarContainer(), config.getPrefix(), false));
-        UUID runId = UUID.randomUUID();
-        long start = System.nanoTime();
-        String mode = "COMBINED_PARALLEL";
-        log.info("AudioDiscoverySpike run={} mode={} containers=2 status=STARTED", runId, mode);
-        try (var executor = Executors.newFixedThreadPool(2)) {
-            List<Future<?>> scans = new ArrayList<>();
-            try {
-                for (Source source : sources) {
-                    scans.add(executor.submit(() -> scanSource(runId, mode, source,
-                        () -> factory.getBlobServiceClient(config.getConnectionString()), batchSize)));
-                }
-                awaitScans(scans);
-            } finally {
-                scans.forEach(scan -> scan.cancel(true));
-                executor.shutdownNow();
-            }
-        } catch (RuntimeException exception) {
-            log.warn("AudioDiscoverySpike run={} mode={} containers=2 elapsedMs={} status=FAILED", runId, mode, elapsed(start));
-            throw exception;
-        }
-        log.info("AudioDiscoverySpike run={} mode={} containers=2 elapsedMs={} status=SUCCESS", runId, mode, elapsed(start));
-    }
-
-    @SuppressWarnings("PMD.DoNotUseThreads")
-    private void awaitScans(List<Future<?>> scans) {
-        Throwable failure = null;
-        for (Future<?> scan : scans) {
-            try {
-                scan.get();
-            } catch (InterruptedException exception) {
-                Thread.currentThread().interrupt();
-                throw new IllegalStateException("Parallel discovery interrupted", exception);
-            } catch (ExecutionException exception) {
-                if (failure == null) {
-                    failure = exception.getCause();
-                } else if (!failure.equals(exception.getCause())) {
-                    failure.addSuppressed(exception.getCause());
-                }
-            }
-        }
-        if (failure != null) {
-            throw new IllegalStateException("Parallel discovery failed", failure);
-        }
     }
 
     private void run(String mode, List<Source> sources, Supplier<BlobServiceClient> storage, int batchSize) {

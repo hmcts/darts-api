@@ -655,11 +655,6 @@ darts:
         lock:
           at-least-for: PT1M
           at-most-for: PT9M
-      audio-spike-combined-faulty:
-        system-user-email: system_AudioSpikeCombinedFaultyAutomatedTask@hmcts.net
-        lock:
-          at-least-for: PT1M
-          at-most-for: PT9M
       audio-spike-car:
         system-user-email: system_AudioSpikeCarAutomatedTask@hmcts.net
         lock:

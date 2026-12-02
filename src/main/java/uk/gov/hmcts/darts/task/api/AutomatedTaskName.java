@@ -9,7 +9,6 @@ import java.util.Map;
  * The task names map directly to the task names in the table automated_tasks, so there should only be one task per name.
  */
 @Getter
-@SuppressWarnings("PMD.ExcessivePublicCount") // Each registered automated task requires a public enum constant.
 public enum AutomatedTaskName {
     PROCESS_DAILY_LIST_TASK_NAME("ProcessDailyList"),
     CLOSE_OLD_UNFINISHED_TRANSCRIPTIONS_TASK_NAME("CloseOldUnfinishedTranscriptions"),
@@ -52,8 +51,7 @@ public enum AutomatedTaskName {
     AUDIO_SPIKE_CVP("AudioSpikeCvp"),
     AUDIO_SPIKE_CAR("AudioSpikeCar"),
     AUDIO_SPIKE_COMBINED("AudioSpikeCombined"),
-    AUDIO_SPIKE_CVP_EXTERNAL("AudioSpikeCvpExternal"),
-    AUDIO_SPIKE_COMBINED_FAULTY("AudioSpikeCombinedFaulty");
+    AUDIO_SPIKE_CVP_EXTERNAL("AudioSpikeCvpExternal");
 
     private final String taskName;
     private final String conditionalOnSpEL;
