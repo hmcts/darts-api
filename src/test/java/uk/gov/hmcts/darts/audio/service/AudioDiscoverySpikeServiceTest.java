@@ -9,6 +9,8 @@ import nl.altindag.log.LogCaptor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
@@ -18,6 +20,8 @@ import uk.gov.hmcts.darts.common.datamanagement.component.DataManagementAzureCli
 
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -28,6 +32,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+@Execution(ExecutionMode.SAME_THREAD)
 @ExtendWith(MockitoExtension.class)
 class AudioDiscoverySpikeServiceTest {
     @Mock
@@ -126,23 +131,39 @@ class AudioDiscoverySpikeServiceTest {
     }
 
     @Test
-    void scanCombinedFaulty_logsFailedCvpAndUnattemptedCar_whenCvpContainerDoesNotExist() {
+    void scanCombinedFaulty_scansValidContainersConcurrently() {
         when(factory.getBlobServiceClient("test-connection")).thenReturn(storage);
-        when(factory.getBlobContainerClient("darts-container", storage)).thenReturn(container);
-        var failure = new IllegalStateException("Container unavailable");
-        when(container.listBlobs(any(ListBlobsOptions.class), any(Duration.class))).thenThrow(failure);
-
+        when(factory.getBlobContainerClient("cvp", storage)).thenReturn(container);
+        when(factory.getBlobContainerClient("car", storage)).thenReturn(container);
+        var barrier = new CyclicBarrier(2);
+        when(container.listBlobs(any(ListBlobsOptions.class), any(Duration.class))).thenAnswer(invocation -> {
+            assertThat(((ListBlobsOptions) invocation.getArgument(0)).getPrefix()).isEmpty();
+            barrier.await(5, TimeUnit.SECONDS);
+            return blobs;
+        });
+        when(blobs.iterator()).thenAnswer(invocation -> List.of(new BlobItem()).iterator());
         try (LogCaptor logs = LogCaptor.forClass(AudioDiscoverySpikeService.class)) {
-            assertThatThrownBy(() -> service.scanCombinedFaulty(10)).isSameAs(failure);
-
-            assertThat(logs.getWarnLogs()).anySatisfy(message -> assertThat(message)
-                .contains("source=CVP", "container=darts-container", "count=0", "elapsedMs=", "status=FAILED"));
-            assertThat(logs.getWarnLogs()).anySatisfy(message -> assertThat(message)
-                .contains("source=CAR", "container=car", "count=unknown", "status=NOT_ATTEMPTED", "failedSource=CVP"));
-            assertThat(logs.getWarnLogs()).anySatisfy(message -> assertThat(message)
-                .contains("mode=COMBINED_FAULTY", "attempted=1", "elapsedMs=", "status=FAILED"));
+            service.scanCombinedFaulty(10);
+            assertThat(logs.getInfoLogs()).anySatisfy(message -> assertThat(message)
+                .contains("source=CVP", "container=cvp", "count=1", "status=SUCCESS"));
+            assertThat(logs.getInfoLogs()).anySatisfy(message -> assertThat(message)
+                .contains("source=CAR", "container=car", "count=1", "status=SUCCESS"));
         }
-        verify(factory, never()).getBlobContainerClient("car", storage);
+        verify(factory).getBlobContainerClient("cvp", storage);
+        verify(factory).getBlobContainerClient("car", storage);
+    }
+
+    @Test
+    void scanCombinedFaulty_attemptsBothSourcesWhenListingFails() {
+        when(factory.getBlobServiceClient("test-connection")).thenReturn(storage);
+        when(factory.getBlobContainerClient("cvp", storage)).thenReturn(container);
+        when(factory.getBlobContainerClient("car", storage)).thenReturn(container);
+        when(container.listBlobs(any(ListBlobsOptions.class), any(Duration.class)))
+            .thenThrow(new IllegalStateException("unavailable"));
+        assertThatThrownBy(() -> service.scanCombinedFaulty(10))
+            .isInstanceOf(IllegalStateException.class).hasMessage("Parallel discovery failed");
+        verify(factory).getBlobContainerClient("cvp", storage);
+        verify(factory).getBlobContainerClient("car", storage);
     }
 
     @Test
