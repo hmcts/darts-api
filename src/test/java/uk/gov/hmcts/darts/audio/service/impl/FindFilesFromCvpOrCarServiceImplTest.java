@@ -25,7 +25,7 @@ import static org.mockito.Mockito.when;
 
 @Execution(ExecutionMode.SAME_THREAD)
 @ExtendWith(MockitoExtension.class)
-class FindFilesFromCvpAndCarServiceImplTest {
+class FindFilesFromCvpOrCarServiceImplTest {
 
     private static final Instant START_TIME = Instant.parse("2026-11-06T10:00:00Z");
     private static final Instant PREVIOUS_TIME = START_TIME.minusSeconds(600);
@@ -34,15 +34,15 @@ class FindFilesFromCvpAndCarServiceImplTest {
     private JobLastSuccessfulRunTimeRepository repository;
 
     @Test
-    void findFilesFromCvpAndCar_logsTimesAndSavesStartTime_whenNoPreviousRunExists() {
+    void findFilesFromCvp_logsTimesAndSavesStartTime_whenNoPreviousRunExists() {
         int batchSize = 1000;
-        String jobName = "find-files-from-cvp-and-car";
+        String jobName = "find-files-from-cvp";
         when(repository.findById(jobName)).thenReturn(Optional.empty());
 
-        FindFilesFromCvpAndCarServiceImpl service = new FindFilesFromCvpAndCarServiceImpl(repository, Clock.fixed(START_TIME, ZoneOffset.UTC));
+        FindFilesFromCvpOrCarServiceImpl service = new FindFilesFromCvpOrCarServiceImpl(repository, Clock.fixed(START_TIME, ZoneOffset.UTC));
 
-        try (LogCaptor logCaptor = LogCaptor.forClass(FindFilesFromCvpAndCarServiceImpl.class)) {
-            service.findFilesFromCvpAndCar(batchSize);
+        try (LogCaptor logCaptor = LogCaptor.forClass(FindFilesFromCvpOrCarServiceImpl.class)) {
+            service.findFilesFromCvp(batchSize);
 
             assertThat(logCaptor.getInfoLogs()).anySatisfy(message ->
                    assertThat(message).contains(
@@ -54,25 +54,25 @@ class FindFilesFromCvpAndCarServiceImplTest {
         }
         ArgumentCaptor<JobLastSuccessfulRunTimeEntity> savedRun = ArgumentCaptor.forClass(JobLastSuccessfulRunTimeEntity.class);
         verify(repository).save(savedRun.capture());
-        assertThat(savedRun.getValue().getJobName()).isEqualTo("find-files-from-cvp-and-car");
+        assertThat(savedRun.getValue().getJobName()).isEqualTo("find-files-from-cvp");
         assertThat(savedRun.getValue().getLastSuccessfulRunTimestampUtc()).isEqualTo(START_TIME);
     }
 
     @Test
-    void findFilesFromCvpAndCar_logsTimesAndSavesStartTime_whenPreviousRunExists() {
+    void findFilesFromCvp_logsTimesAndSavesStartTime_whenPreviousRunExists() {
         int batchSize = 1000;
-        String jobName = "find-files-from-cvp-and-car";
+        String jobName = "find-files-from-cvp";
 
         JobLastSuccessfulRunTimeEntity previousRun = new JobLastSuccessfulRunTimeEntity();
         previousRun.setJobName(jobName);
         previousRun.setLastSuccessfulRunTimestampUtc(PREVIOUS_TIME);
         when(repository.findById(jobName)).thenReturn(Optional.of(previousRun));
 
-        FindFilesFromCvpAndCarServiceImpl service =
-            new FindFilesFromCvpAndCarServiceImpl(repository, Clock.fixed(START_TIME, ZoneOffset.UTC));
+        FindFilesFromCvpOrCarServiceImpl service =
+            new FindFilesFromCvpOrCarServiceImpl(repository, Clock.fixed(START_TIME, ZoneOffset.UTC));
 
-        try (LogCaptor logCaptor = LogCaptor.forClass(FindFilesFromCvpAndCarServiceImpl.class)) {
-            service.findFilesFromCvpAndCar(batchSize);
+        try (LogCaptor logCaptor = LogCaptor.forClass(FindFilesFromCvpOrCarServiceImpl.class)) {
+            service.findFilesFromCvp(batchSize);
 
             assertThat(logCaptor.getInfoLogs()).anySatisfy(message ->
                assertThat(message).contains(
@@ -92,23 +92,23 @@ class FindFilesFromCvpAndCarServiceImplTest {
     }
 
     @Test
-    void findFilesFromCvpAndCar_doesNotSaveTimestamp_whenReadFails() {
+    void findFilesFromCvp_doesNotSaveTimestamp_whenReadFails() {
         IllegalStateException failure = new IllegalStateException("Read failed");
-        when(repository.findById("find-files-from-cvp-and-car")).thenThrow(failure);
-        FindFilesFromCvpAndCarServiceImpl service = new FindFilesFromCvpAndCarServiceImpl(repository, Clock.fixed(START_TIME, ZoneOffset.UTC));
+        when(repository.findById("find-files-from-cvp")).thenThrow(failure);
+        FindFilesFromCvpOrCarServiceImpl service = new FindFilesFromCvpOrCarServiceImpl(repository, Clock.fixed(START_TIME, ZoneOffset.UTC));
 
-        assertThatThrownBy(() -> service.findFilesFromCvpAndCar(1000)).isSameAs(failure);
+        assertThatThrownBy(() -> service.findFilesFromCvp(1000)).isSameAs(failure);
 
         verify(repository, never()).save(any());
     }
 
     @Test
-    void findFilesFromCvpAndCar_propagatesFailure_whenSaveFails() {
-        when(repository.findById("find-files-from-cvp-and-car")).thenReturn(Optional.empty());
+    void findFilesFromCvp_propagatesFailure_whenSaveFails() {
+        when(repository.findById("find-files-from-cvp")).thenReturn(Optional.empty());
         IllegalStateException failure = new IllegalStateException("Save failed");
         when(repository.save(any())).thenThrow(failure);
-        FindFilesFromCvpAndCarServiceImpl service = new FindFilesFromCvpAndCarServiceImpl(repository, Clock.fixed(START_TIME, ZoneOffset.UTC));
+        FindFilesFromCvpOrCarServiceImpl service = new FindFilesFromCvpOrCarServiceImpl(repository, Clock.fixed(START_TIME, ZoneOffset.UTC));
 
-        assertThatThrownBy(() -> service.findFilesFromCvpAndCar(1000)).isSameAs(failure);
+        assertThatThrownBy(() -> service.findFilesFromCvp(1000)).isSameAs(failure);
     }
 }

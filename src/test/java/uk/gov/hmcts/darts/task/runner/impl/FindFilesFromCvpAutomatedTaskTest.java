@@ -9,12 +9,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import uk.gov.hmcts.darts.audio.service.FindFilesFromCvpAndCarService;
+import uk.gov.hmcts.darts.audio.service.FindFilesFromCvpOrCarService;
 import uk.gov.hmcts.darts.common.entity.AutomatedTaskEntity;
 import uk.gov.hmcts.darts.common.repository.AutomatedTaskRepository;
 import uk.gov.hmcts.darts.log.api.LogApi;
 import uk.gov.hmcts.darts.task.config.AbstractAutomatedTaskConfig;
-import uk.gov.hmcts.darts.task.config.FindFilesFromCvpAndCarAutomatedTaskConfig;
+import uk.gov.hmcts.darts.task.config.FindFilesFromCvpAutomatedTaskConfig;
 import uk.gov.hmcts.darts.task.service.LockService;
 
 import java.time.Duration;
@@ -29,7 +29,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class FindFilesFromCvpAndCarAutomatedTaskTest {
+class FindFilesFromCvpAutomatedTaskTest {
 
     @Mock
     private AutomatedTaskRepository repository;
@@ -40,25 +40,25 @@ class FindFilesFromCvpAndCarAutomatedTaskTest {
     @Mock
     private LockingTaskExecutor lockingTaskExecutor;
     @Mock
-    private FindFilesFromCvpAndCarService service;
+    private FindFilesFromCvpOrCarService service;
 
-    private FindFilesFromCvpAndCarAutomatedTask task;
+    private FindFilesFromCvpAutomatedTask task;
     private AutomatedTaskEntity taskDetails;
 
     @BeforeEach
     void setUp() {
-        FindFilesFromCvpAndCarAutomatedTaskConfig config = new FindFilesFromCvpAndCarAutomatedTaskConfig();
+        FindFilesFromCvpAutomatedTaskConfig config = new FindFilesFromCvpAutomatedTaskConfig();
         AbstractAutomatedTaskConfig.Lock lock = new AbstractAutomatedTaskConfig.Lock();
         lock.setAtLeastFor(Duration.ofMinutes(1));
         lock.setAtMostFor(Duration.ofMinutes(9));
         config.setLock(lock);
-        task = spy(new FindFilesFromCvpAndCarAutomatedTask(repository, config, logApi, lockService, service));
+        task = spy(new FindFilesFromCvpAutomatedTask(repository, config, logApi, lockService, service));
         task.setLastCronExpression("0 */10 * * * *");
         taskDetails = new AutomatedTaskEntity();
-        taskDetails.setTaskName("FindFilesFromCVPAndCAR");
+        taskDetails.setTaskName("FindFilesfromCVP");
         taskDetails.setCronExpression("0 */10 * * * *");
         taskDetails.setBatchSize(1000);
-        when(repository.findByTaskName("FindFilesFromCVPAndCAR")).thenReturn(Optional.of(taskDetails));
+        when(repository.findByTaskName("FindFilesfromCVP")).thenReturn(Optional.of(taskDetails));
     }
 
     @Test
@@ -92,6 +92,6 @@ class FindFilesFromCvpAndCarAutomatedTaskTest {
 
         task.runTask();
 
-        verify(service).findFilesFromCvpAndCar(batchSize);
+        verify(service).findFilesFromCvp(batchSize);
     }
 }

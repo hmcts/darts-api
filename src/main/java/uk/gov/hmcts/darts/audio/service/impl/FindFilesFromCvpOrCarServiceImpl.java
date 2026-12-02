@@ -4,7 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import uk.gov.hmcts.darts.audio.service.FindFilesFromCvpAndCarService;
+import uk.gov.hmcts.darts.audio.service.FindFilesFromCvpOrCarService;
 import uk.gov.hmcts.darts.common.entity.JobLastSuccessfulRunTimeEntity;
 import uk.gov.hmcts.darts.common.repository.JobLastSuccessfulRunTimeRepository;
 
@@ -14,16 +14,16 @@ import java.time.Instant;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class FindFilesFromCvpAndCarServiceImpl implements FindFilesFromCvpAndCarService {
+public class FindFilesFromCvpOrCarServiceImpl implements FindFilesFromCvpOrCarService {
 
-    private static final String JOB_NAME = "find-files-from-cvp-and-car";
+    private static final String JOB_NAME = "find-files-from-cvp";
 
     private final JobLastSuccessfulRunTimeRepository jobLastSuccessfulRunTimeRepository;
     private final Clock clock;
 
     @Override
     @Transactional
-    public void findFilesFromCvpAndCar(int batchSize) {
+    public void findFilesFromCvp(int batchSize) {
         Instant jobStartTime = clock.instant();
         JobLastSuccessfulRunTimeEntity lastRun = jobLastSuccessfulRunTimeRepository.findById(JOB_NAME)
             .orElseGet(() -> {
@@ -32,7 +32,7 @@ public class FindFilesFromCvpAndCarServiceImpl implements FindFilesFromCvpAndCar
                 return newLastRun;
             });
         Instant lastSuccessfulRunTime = lastRun.getLastSuccessfulRunTimestampUtc();
-        log.info("FindFilesFromCVPAndCAR job: current time UTC is {}, last successful run time UTC is {}, and batch size is {}",
+        log.info("FindFilesfromCVP job: current time UTC is {}, last successful run time UTC is {}, and batch size is {}",
                  jobStartTime,
                  lastSuccessfulRunTime == null ? "none" : lastSuccessfulRunTime,
                  batchSize);

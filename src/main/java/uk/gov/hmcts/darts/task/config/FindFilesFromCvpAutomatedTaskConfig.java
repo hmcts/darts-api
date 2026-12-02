@@ -5,9 +5,9 @@ import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
-@ConfigurationProperties("darts.automated.task.find-files-from-cvp-and-car")
+@ConfigurationProperties("darts.automated.task.find-files-from-cvp")
 @Getter
 @Setter
 @Configuration
-public class FindFilesFromCvpAndCarAutomatedTaskConfig extends AbstractAutomatedTaskConfig {
+public class FindFilesFromCvpAutomatedTaskConfig extends AbstractAutomatedTaskConfig {
 }
