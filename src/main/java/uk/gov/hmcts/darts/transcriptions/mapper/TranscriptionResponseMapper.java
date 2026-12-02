@@ -9,6 +9,7 @@ import uk.gov.hmcts.darts.common.entity.CourtCaseEntity;
 import uk.gov.hmcts.darts.common.entity.CourthouseEntity;
 import uk.gov.hmcts.darts.common.entity.CourtroomEntity;
 import uk.gov.hmcts.darts.common.entity.EventHandlerEntity;
+import uk.gov.hmcts.darts.common.entity.ExternalObjectDirectoryEntity;
 import uk.gov.hmcts.darts.common.entity.HearingEntity;
 import uk.gov.hmcts.darts.common.entity.HearingReportingRestrictionsEntity;
 import uk.gov.hmcts.darts.common.entity.ObjectAdminActionEntity;
@@ -20,6 +21,7 @@ import uk.gov.hmcts.darts.common.entity.TranscriptionTypeEntity;
 import uk.gov.hmcts.darts.common.entity.TranscriptionUrgencyEntity;
 import uk.gov.hmcts.darts.common.entity.TranscriptionWorkflowEntity;
 import uk.gov.hmcts.darts.common.exception.DartsApiException;
+import uk.gov.hmcts.darts.common.repository.ExternalObjectDirectoryRepository;
 import uk.gov.hmcts.darts.common.repository.HearingReportingRestrictionsRepository;
 import uk.gov.hmcts.darts.transcriptions.enums.TranscriptionStatusEnum;
 import uk.gov.hmcts.darts.transcriptions.exception.TranscriptionApiError;
@@ -63,6 +65,9 @@ import static java.util.Objects.isNull;
 import static java.util.Objects.nonNull;
 import static java.util.stream.Collectors.toList;
 import static org.apache.commons.collections4.ListUtils.emptyIfNull;
+import static uk.gov.hmcts.darts.common.enums.ExternalLocationTypeEnum.ARM;
+import static uk.gov.hmcts.darts.common.enums.ExternalLocationTypeEnum.DETS;
+import static uk.gov.hmcts.darts.common.enums.ExternalLocationTypeEnum.UNSTRUCTURED;
 import static uk.gov.hmcts.darts.transcriptions.util.TranscriptionUtil.getRequestedById;
 import static uk.gov.hmcts.darts.transcriptions.util.TranscriptionUtil.getRequestedByName;
 
@@ -77,6 +82,7 @@ import static uk.gov.hmcts.darts.transcriptions.util.TranscriptionUtil.getReques
 public class TranscriptionResponseMapper {
 
     private final HearingReportingRestrictionsRepository hearingReportingRestrictionsRepository;
+    private final ExternalObjectDirectoryRepository externalObjectDirectoryRepository;
 
     public List<TranscriptionTypeResponse> mapToTranscriptionTypeResponses(List<TranscriptionTypeEntity> transcriptionTypeEntities) {
         return emptyIfNull(transcriptionTypeEntities).stream()
@@ -201,12 +207,16 @@ public class TranscriptionResponseMapper {
             TranscriptionStatusEnum.REQUESTED
         ));
         transcriptionResponse.setRejectionReason(TranscriptionUtil.getTranscriptionCommentAtStatus(transcriptionEntity, TranscriptionStatusEnum.REJECTED));
+        transcriptionResponse.setIsArchived(false);
 
         final var latestTranscriptionDocumentEntity = transcriptionEntity.getTranscriptionDocumentEntities()
             .stream()
             .max(comparing(TranscriptionDocumentEntity::getUploadedDateTime));
         latestTranscriptionDocumentEntity.ifPresent(
-            transcriptionDocumentEntity -> transcriptionResponse.setTranscriptFileName(transcriptionDocumentEntity.getFileName()));
+            transcriptionDocumentEntity -> {
+                transcriptionResponse.setTranscriptFileName(transcriptionDocumentEntity.getFileName());
+                transcriptionResponse.setIsArchived(isArchived(transcriptionDocumentEntity));
+            });
 
         if (CollectionUtils.isNotEmpty(transcriptionEntity.getHearings())) {
             HearingEntity hearing = transcriptionEntity.getHearing();
@@ -247,6 +257,19 @@ public class TranscriptionResponseMapper {
         transcriptionResponse.setApproved(mapToTranscriptionWorkflowsApprovedTimestamp(transcriptionEntity.getTranscriptionWorkflowEntities()));
 
         return transcriptionResponse;
+    }
+
+    private boolean isArchived(TranscriptionDocumentEntity transcriptionDocumentEntity) {
+        List<ExternalObjectDirectoryEntity> transcriptionEods = externalObjectDirectoryRepository
+            .findStoredByTranscriptionDocumentId(transcriptionDocumentEntity.getId());
+
+        boolean storedInArm = transcriptionEods.stream()
+            .anyMatch(eod -> ARM.getId().equals(eod.getExternalLocationType().getId()));
+        boolean storedLocally = transcriptionEods.stream()
+            .anyMatch(eod -> UNSTRUCTURED.getId().equals(eod.getExternalLocationType().getId())
+                || DETS.getId().equals(eod.getExternalLocationType().getId()));
+
+        return storedInArm && !storedLocally;
     }
 
     private void mapReportingRestrictions(CourtCaseEntity courtCase, GetTranscriptionByIdResponse transcriptionResponse) {
