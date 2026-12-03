@@ -44,6 +44,7 @@ import uk.gov.hmcts.darts.event.service.EventService;
 import uk.gov.hmcts.darts.event.service.handler.EventHandlerEnumerator;
 import uk.gov.hmcts.darts.util.DataUtil;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import javax.validation.Valid;
@@ -85,9 +86,13 @@ public class EventsController implements EventApi {
     @SecurityRequirement(name = SECURITY_SCHEMES_BEARER_AUTH)
     @Authorisation(contextId = ANY_ENTITY_ID,
         globalAccessSecurityRoles = {SUPER_ADMIN})
-    public ResponseEntity<Void> runTemporaryMagistratesAudioLinkingOption1() {
+    public ResponseEntity<Void> runTemporaryMagistratesAudioLinkingOption1(
+        @Parameter(name = "date", description = "UTC date to process", in = ParameterIn.QUERY)
+        @Valid @RequestParam(value = "date", required = true) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+        LocalDate date
+    ) {
         log.info("entering runTemporaryMagistratesAudioLinkingOption1");
-        magistratesAudioLinkingJobOption1.runNightly();
+        magistratesAudioLinkingJobOption1.runNightly(date);
         log.info("returning from runTemporaryMagistratesAudioLinkingOption1");
         return ResponseEntity.noContent().build();
     }
@@ -96,9 +101,13 @@ public class EventsController implements EventApi {
     @SecurityRequirement(name = SECURITY_SCHEMES_BEARER_AUTH)
     @Authorisation(contextId = ANY_ENTITY_ID,
         globalAccessSecurityRoles = {SUPER_ADMIN})
-    public ResponseEntity<Void> runTemporaryMagistratesAudioLinkingOption2() {
+    public ResponseEntity<Void> runTemporaryMagistratesAudioLinkingOption2(
+        @Parameter(name = "date", description = "UTC date to process", in = ParameterIn.QUERY)
+        @Valid @RequestParam(value = "date", required = true) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+        LocalDate date
+    ) {
         log.info("entering runTemporaryMagistratesAudioLinkingOption2");
-        magistratesAudioLinkingJobOption2.runNightly();
+        magistratesAudioLinkingJobOption2.runNightly(date);
         log.info("returning from runTemporaryMagistratesAudioLinkingOption2");
         return ResponseEntity.noContent().build();
     }
@@ -107,9 +116,13 @@ public class EventsController implements EventApi {
     @SecurityRequirement(name = SECURITY_SCHEMES_BEARER_AUTH)
     @Authorisation(contextId = ANY_ENTITY_ID,
         globalAccessSecurityRoles = {SUPER_ADMIN})
-    public ResponseEntity<Void> runTemporaryMagistratesAudioLinkingOption3() {
+    public ResponseEntity<Void> runTemporaryMagistratesAudioLinkingOption3(
+        @Parameter(name = "date", description = "UTC date to process", in = ParameterIn.QUERY)
+        @Valid @RequestParam(value = "date", required = true) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+        LocalDate date
+    ) {
         log.info("entering runTemporaryMagistratesAudioLinkingOption3");
-        magistratesAudioLinkingJobOption3.runNightly();
+        magistratesAudioLinkingJobOption3.runNightly(date);
         log.info("returning from runTemporaryMagistratesAudioLinkingOption3");
         return ResponseEntity.noContent().build();
     }

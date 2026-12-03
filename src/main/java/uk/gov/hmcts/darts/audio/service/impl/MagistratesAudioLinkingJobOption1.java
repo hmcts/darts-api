@@ -91,13 +91,13 @@ public class MagistratesAudioLinkingJobOption1 {
     private final JdbcTemplate jdbcTemplate;
 
     @Transactional
-    public void runNightly() {
-        OffsetDateTime utcDayEnd = LocalDate.now(ZoneOffset.UTC).atStartOfDay().atOffset(ZoneOffset.UTC);
-        OffsetDateTime utcDayStart = utcDayEnd.minusDays(1);
+    public void runNightly(LocalDate date) {
+        OffsetDateTime utcDayStart = date.atStartOfDay().atOffset(ZoneOffset.UTC);
+        OffsetDateTime utcDayEnd = date.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC);
         Map<CourtroomCase, LinkedHashMap<Long, EventDetails>> eventGroups = retrieveEvents(utcDayStart, utcDayEnd);
         List<LinkingInterval> linkingIntervals = new ArrayList<>();
 
-        log.info("About to run linking logic for Option 1");
+        log.info("About to run linking logic for Option 1 on {}", date);
         for (Map.Entry<CourtroomCase, LinkedHashMap<Long, EventDetails>> entry : eventGroups.entrySet()) {
             List<AudioInterval> intervals;
             try {

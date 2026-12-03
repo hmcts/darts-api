@@ -242,10 +242,10 @@ public class MagistratesAudioLinkingJobOption3 {
     private final JdbcTemplate jdbcTemplate;
 
     @Transactional
-    public void runNightly() {
-        OffsetDateTime utcDayEnd = LocalDate.now(ZoneOffset.UTC).atStartOfDay().atOffset(ZoneOffset.UTC);
-        OffsetDateTime utcDayStart = utcDayEnd.minusDays(1);
-        log.info("About to run linking logic for Option 3");
+    public void runNightly(LocalDate date) {
+        OffsetDateTime utcDayStart = date.atStartOfDay().atOffset(ZoneOffset.UTC);
+        OffsetDateTime utcDayEnd = date.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC);
+        log.info("About to run linking logic for Option 3 on {}", date);
         LinkCounts linkCounts = linkValidIntervals(utcDayStart, utcDayEnd);
         log.info("Magistrates audio linking option 3 inserted {} media-case and {} hearing-media links",
                  linkCounts.mediaCaseLinks(), linkCounts.hearingMediaLinks());
