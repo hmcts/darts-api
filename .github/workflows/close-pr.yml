@@ -4,6 +4,10 @@ on:
     types:
       - closed
 
+concurrency:
+  group: pr-callback-urls
+  queue: max
+
 permissions:
   id-token: write
   contents: read
@@ -31,6 +35,7 @@ jobs:
             fi
           done
 
+          replyUrlString=${replyUrlString%,}
           echo "Setting callback URLs: $replyUrlString"
 
           objectId=$(az ad app show --id "$appId" --query "id" -o tsv --only-show-errors)
@@ -67,6 +72,7 @@ jobs:
             fi
           done
 
+          replyUrlString=${replyUrlString%,}
           echo "Setting callback URLs: $replyUrlString"
 
           objectId=$(az ad app show --id "$appId" --query "id" -o tsv --only-show-errors)
