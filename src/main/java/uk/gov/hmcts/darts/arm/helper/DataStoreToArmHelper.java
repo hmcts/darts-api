@@ -47,7 +47,6 @@ import static uk.gov.hmcts.darts.common.util.EodHelper.equalsAnyStatus;
 public class DataStoreToArmHelper {
 
     private static final int BLOB_ALREADY_EXISTS_STATUS_CODE = 409;
-    private static final String SUBMISSION_FILE_SEPARATOR = "_";
 
     private final ExternalObjectDirectoryRepository externalObjectDirectoryRepository;
     private final ArmDataManagementConfiguration armDataManagementConfiguration;
@@ -313,12 +312,6 @@ public class DataStoreToArmHelper {
         batchItem.setArchiveRecord(archiveRecord);
         updateExternalObjectDirectoryStatus(armEod, EodHelper.armRawDataPushedStatus(), userAccount);
 
-        int index = archiveRecordRawFilename.lastIndexOf(SUBMISSION_FILE_SEPARATOR);
-        if (index != -1 && index + 1 < archiveRecordRawFilename.length()) {
-            Integer attempts = Integer.parseInt(archiveRecordRawFilename.substring(index + 1));
-            armEod.setTransferAttempts(attempts);
-            externalObjectDirectoryRepository.saveAndFlush(armEod);
-        }
         log.info("Reusing existing ARM submission blob: eod_id={}, filename={}", armEod.getId(), archiveRecordRawFilename);
     }
 
