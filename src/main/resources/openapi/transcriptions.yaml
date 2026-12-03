@@ -807,6 +807,7 @@ paths:
 
   /admin/transcriptions/search:
     post:
+      operationId: adminTranscriptionsSearchPost
       tags:
         - Transcription
       summary: |-
@@ -856,6 +857,7 @@ paths:
 
   /admin/transcription-workflows:
     get:
+      operationId: adminTranscriptionWorkflowsGet
       tags:
         - Transcription
       summary: Return the transcription history - all transcription workflow records with their comments and the transcription comments not associated to a workflow, in descending workflow timestamp chronological order
@@ -1575,7 +1577,7 @@ components:
           type: string
           format: date-time
         requestor:
-          type: requestor
+          $ref: '#/components/schemas/requestor'
         requestor_comments:
           type: string
         rejection_reason:
@@ -1711,10 +1713,11 @@ components:
           description: 'The case number'
           maxLength: 32
         courthouse_display_name:
-          type: String
+          type: string
           description: 'The courthouse display name'
         hearing_date:
-          type: date
+          type: string
+          format: date
           description: 'The hearing date'
         owner:
           type: string
@@ -1725,10 +1728,12 @@ components:
           description: 'The person that requested the media'
           maxLength: 2000
         requested_at_from:
-          type: date
+          type: string
+          format: date
           description: 'The start date range that the media was requested'
         requested_at_to:
-          type: date
+          type: string
+          format: date
           description: 'The end date range that the media was requested'
         is_manual_transcription:
           type: boolean
@@ -1770,7 +1775,8 @@ components:
               type: integer
               description: 'The hearing id'
             hearing_date:
-              type: date
+              type: string
+              format: date
               description: 'The hearing date'
         is_manual_transcription:
           type: boolean
@@ -1992,7 +1998,8 @@ components:
           type: integer
           description: 'The case id'
         hearing_date:
-          type: date
+          type: string
+          format: date
           description: 'The case number'
 
     AdminMarkedForDeletionResponseItem:
