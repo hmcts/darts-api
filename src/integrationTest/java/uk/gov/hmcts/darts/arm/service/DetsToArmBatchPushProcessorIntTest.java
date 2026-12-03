@@ -268,7 +268,7 @@ class DetsToArmBatchPushProcessorIntTest extends IntegrationBase {
         ExternalObjectDirectoryEntity foundArmEod = foundArmEodOptional.get();
         assertEquals(EodHelper.armDropZoneStatus().getId(), foundArmEod.getStatus().getId());
         assertNotNull(foundArmEod.getOsrUuid());
-        assertThat(foundArmEod.getTransferAttempts()).isEqualTo(blobAttempt);
+        assertThat(foundArmEod.getTransferAttempts()).isEqualTo(2);
         ArgumentCaptor<BinaryData> manifestCaptor = ArgumentCaptor.forClass(BinaryData.class);
         verify(armDataManagementApi).saveBlobDataToArm(eq(foundArmEod.getManifestFile()), manifestCaptor.capture());
         String manifest = manifestCaptor.getValue().toString();

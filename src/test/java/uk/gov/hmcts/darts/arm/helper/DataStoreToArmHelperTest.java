@@ -46,7 +46,6 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.util.AssertionErrors.assertEquals;
@@ -346,7 +345,7 @@ class DataStoreToArmHelperTest {
         assertThat(batchItem.getArmEod().getManifestFile()).isEqualTo("manifest-file.a360");
         verify(armDataManagementApi).listSubmissionBlobs("123_");
         verify(archiveRecordService).generateArchiveRecordInfo(123L, rawFilename);
-        verify(externalObjectDirectoryRepository, times(2)).saveAndFlush(batchItem.getArmEod());
+        verify(externalObjectDirectoryRepository).saveAndFlush(batchItem.getArmEod());
     }
 
     @ParameterizedTest
@@ -371,10 +370,10 @@ class DataStoreToArmHelperTest {
         assertThat(batchItem.getArmEod().getStatus().getId()).isEqualTo(eodHelperMocks.getArmRawDataPushedStatus().getId());
         assertThat(batchItem.getArmEod().getLastModifiedById()).isEqualTo(userAccount.getId());
         assertThat(batchItem.getArmEod().getManifestFile()).isEqualTo("manifest-file.a360");
-        assertThat(batchItem.getArmEod().getTransferAttempts()).isEqualTo(1);
+        assertThat(batchItem.getArmEod().getTransferAttempts()).isEqualTo(2);
         verify(armDataManagementApi).listSubmissionBlobs("123_");
         verify(archiveRecordService).generateArchiveRecordInfo(123L, "123_456_1");
-        verify(externalObjectDirectoryRepository, times(2)).saveAndFlush(batchItem.getArmEod());
+        verify(externalObjectDirectoryRepository).saveAndFlush(batchItem.getArmEod());
     }
 
     @Test

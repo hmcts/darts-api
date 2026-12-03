@@ -386,7 +386,7 @@ class UnstructuredToArmBatchProcessorIntTest extends IntegrationBase {
         // then
         var updatedEod = eodRepository.findById(armEod.getId()).orElseThrow();
         assertThat(updatedEod.getStatus().getId()).isEqualTo(ARM_DROP_ZONE.getId());
-        assertThat(updatedEod.getTransferAttempts()).isEqualTo(blobAttempt);
+        assertThat(updatedEod.getTransferAttempts()).isEqualTo(2);
         ArgumentCaptor<BinaryData> manifestCaptor = ArgumentCaptor.forClass(BinaryData.class);
         verify(armDataManagementApi).saveBlobDataToArm(eq(updatedEod.getManifestFile()), manifestCaptor.capture());
         String manifest = manifestCaptor.getValue().toString();
