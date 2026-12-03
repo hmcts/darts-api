@@ -399,37 +399,38 @@ This repo contains overrides for the default dev environment configuration, cont
 | enable_darts_portal    | Deploys a DARTS portal instance alongside the API in the dev environment                         |
 | enable_darts_fullstack | Not yet supported, but will deploy the full DARTS stack alongside the API in the dev environment |
 
-All API PRs, including Renovate PRs, use the `ApiAzure…` credentials configured in `values.dev.template.yaml`.
-The callback workflows use these GitHub repository secrets for the target app registrations:
+### PR callback URLs
 
-| Repository secret | Client ID matching the Key Vault secret in the Helm overlay |
-|---------------------|----------------------------------------------------------------|
-| `SP_APP_ID_API` | `ApiAzureADClientIdJustice` |
-| `SP_APP_ID_API_B2C` | `ApiAzureAdB2CClientId` |
+The PR workflows add sign-in and sign-out callback URLs when a PR opens, reopens or receives a new push. They remove the URLs when the PR closes.
+See [on-pr.yml](.github/workflows/on-pr.yml) and [close-pr.yml](.github/workflows/close-pr.yml).
 
-Azure login uses the following GitHub credentials:
+API PR deployments, including Renovate PRs, use the `ApiAzure` authentication secrets listed in the [dev Helm values](charts/darts-api/values.dev.template.yaml).
+Set each GitHub app ID secret to the client ID stored in its matching Key Vault secret.
 
-| Environment | Login type | Client ID secret | Secret key secret |
-|-------------|------------|------------------|-------------------|
-| API | Internal Entra | `SP_CLIENT_ID_PORTAL` | `SP_SECRET_KEY_PORTAL` |
-| API | External B2C | `SP_CLIENT_ID_B2C` | `SP_SECRET_KEY_B2C` |
+| App registration | GitHub app ID secret | Key Vault client ID secret |
+| --- | --- | --- |
+| Internal Entra (Justice) | `SP_APP_ID_API` | `ApiAzureADClientIdJustice` |
+| External B2C | `SP_APP_ID_API_B2C` | `ApiAzureAdB2CClientId` |
 
-The tenant secrets remain `SP_TENANT_ID` for internal Entra and `SP_TENANT_ID_B2C` for external B2C.
-Each service principal must be able to read and update its corresponding app registration.
-The login client ID identifies the service principal managing callbacks; the target app ID identifies the app registration used by Helm.
-External B2C callbacks in both repositories use one management service principal.
-Make `SP_CLIENT_ID_B2C` and `SP_SECRET_KEY_B2C` available to both repositories with the same values;
-the principal must be able to read and update both external app registrations.
-Keep `SP_TENANT_ID_B2C` as the external tenant ID and retain separate target IDs:
-`SP_APP_ID_API_B2C` in `hmcts/darts-api` and `SP_APP_ID_PORTAL_B2C` in `hmcts/darts-portal`.
-The target IDs still match the deployed application client IDs; runtime Helm credentials do not change.
-The previous per-repository B2C login client ID and secret variables are no longer used by the callback workflows.
-Callback registration runs on PR opening, reopening, or a new push. Callbacks are removed from the same API registrations when the PR closes.
+The workflows sign in to Azure with a service principal. Give it permission to read and update the app registration for its tenant.
 
-Staging API pods use `PortalAzure…` authentication secrets from `values.stg.template.yaml`.
-The B2C tenant, client ID, and client secret use `PortalAzureAdB2C…`; internal Justice authentication uses `PortalAzureAD…Justice`.
-The portal workflow target secrets `SP_APP_ID_PORTAL` and `SP_APP_ID_PORTAL_B2C` must match
-`PortalAzureADClientIdJustice` and `PortalAzureAdB2CClientId`, respectively.
+| Azure login | Tenant ID | Service principal client ID | Service principal secret |
+| --- | --- | --- | --- |
+| Internal Entra (Justice) | `SP_TENANT_ID` | `SP_CLIENT_ID_PORTAL` | `SP_SECRET_KEY_PORTAL` |
+| External B2C | `SP_TENANT_ID_B2C` | `SP_CLIENT_ID_B2C` | `SP_SECRET_KEY_B2C` |
+
+`hmcts/darts-api` and `hmcts/darts-portal` share the same B2C login. Use the same B2C login values in both repositories and give the service principal permission
+to read and update both B2C app registrations. Each repository sets its own app ID (`SP_APP_ID_API_B2C` or `SP_APP_ID_PORTAL_B2C`).
+
+## Staging API authentication
+
+The staging API uses the `PortalAzure` tenant IDs, client IDs and client secrets listed in the [staging Helm values](charts/darts-api/values.stg.template.yaml).
+Set the GitHub app ID secrets in `hmcts/darts-portal` to the matching Key Vault client IDs.
+
+| App registration | GitHub app ID secret | Key Vault client ID secret |
+| --- | --- | --- |
+| Internal Entra (Justice) | `SP_APP_ID_PORTAL` | `PortalAzureADClientIdJustice` |
+| External B2C | `SP_APP_ID_PORTAL_B2C` | `PortalAzureAdB2CClientId` |
 
 ## OpenAPI Validation
 
