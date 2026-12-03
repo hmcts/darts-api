@@ -263,6 +263,7 @@ paths:
 
   /admin/security-groups:
     get:
+      operationId: adminSecurityGroupsGet
       summary: Get security groups
       parameters:
         - in: query
@@ -295,6 +296,7 @@ paths:
         '200':
           $ref: '#/components/responses/SecurityGroupArraySuccessResponse'
     post:
+      operationId: adminSecurityGroupsPost
       summary: Create security group (transcriber groups only)
       tags:
         - SecurityGroup
@@ -314,6 +316,7 @@ paths:
 
   /admin/security-roles:
     get:
+      operationId: adminSecurityRolesGet
       summary: Get roles
       tags:
         - SecurityRole
@@ -663,8 +666,20 @@ components:
       allOf:
         - $ref: '#/components/schemas/SecurityGroup'
     SecurityGroupPostRequest:
-      allOf:
-        - $ref: '#/components/schemas/SecurityGroup'
+      type: object
+      properties:
+        name:
+          $ref: '#/components/schemas/SecurityGroupName'
+        display_name:
+          $ref: '#/components/schemas/SecurityGroupDisplayName'
+        description:
+          $ref: '#/components/schemas/SecurityGroupDescription'
+        security_role_id:
+          $ref: '#/components/schemas/RoleId'
+      required:
+        - name
+        - display_name
+        - security_role_id
     SecurityGroup:
       type: object
       properties:
