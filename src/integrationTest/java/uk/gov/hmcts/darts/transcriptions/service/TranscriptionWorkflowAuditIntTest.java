@@ -23,6 +23,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.data.history.RevisionMetadata.RevisionType.INSERT;
+import static org.springframework.data.history.RevisionMetadata.RevisionType.UPDATE;
 import static uk.gov.hmcts.darts.audit.api.AuditActivity.AMEND_TRANSCRIPTION_WORKFLOW;
 import static uk.gov.hmcts.darts.audit.api.AuditActivity.CLOSED_TRANSCRIPTION;
 import static uk.gov.hmcts.darts.common.enums.SecurityRoleEnum.SUPER_ADMIN;
@@ -48,6 +49,30 @@ class TranscriptionWorkflowAuditIntTest extends IntegrationBase {
 
         var transcriptionRevisions = dartsDatabase.findTranscriptionRevisionsFor(createTranscriptionResponse.getTranscriptionId());
         assertThat(transcriptionRevisions.getLatestRevision().getMetadata().getRevisionType()).isEqualTo(INSERT);
+    }
+
+    @Test
+    void transcriptionHubMarker_ShouldPersistAndAudit_WhenChanged() {
+        given.anAuthenticatedUserWithGlobalAccessAndRole(SUPER_ADMIN);
+        var transcriptionRequestDetails = createTranscriptionRequestDetailsWithDefaults();
+        var createTranscriptionResponse = transcriptionService.saveTranscriptionRequest(transcriptionRequestDetails, true);
+
+        transactionalUtil.executeInTransaction(() -> {
+            var transcription = dartsDatabase.getTranscriptionRepository()
+                .findById(createTranscriptionResponse.getTranscriptionId()).orElseThrow();
+            transcription.setIsHubTranscription(true);
+            dartsDatabase.getTranscriptionRepository().saveAndFlush(transcription);
+        });
+
+        transactionalUtil.executeInTransaction(() -> {
+            var transcription = dartsDatabase.getTranscriptionRepository()
+                .findById(createTranscriptionResponse.getTranscriptionId()).orElseThrow();
+            assertThat(transcription.getIsHubTranscription()).isTrue();
+
+            var transcriptionRevisions = dartsDatabase.findTranscriptionRevisionsFor(createTranscriptionResponse.getTranscriptionId());
+            assertThat(transcriptionRevisions.getLatestRevision().getMetadata().getRevisionType()).isEqualTo(UPDATE);
+            assertThat(transcriptionRevisions.getLatestRevision().getEntity().getIsHubTranscription()).isTrue();
+        });
     }
 
     @Test
