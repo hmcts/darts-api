@@ -8,7 +8,7 @@ on:
       - synchronize
 concurrency:
   group: pr-callback-urls
-  queue: max
+cancel-in-progress: false
 permissions:
   id-token: write
   contents: read
