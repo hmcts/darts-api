@@ -4,35 +4,41 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import uk.gov.hmcts.darts.audio.service.FindFilesFromCvpAndCarService;
+import uk.gov.hmcts.darts.audio.service.FindFilesFromCvpOrCarService;
 import uk.gov.hmcts.darts.common.entity.JobLastSuccessfulRunTimeEntity;
 import uk.gov.hmcts.darts.common.repository.JobLastSuccessfulRunTimeRepository;
 
 import java.time.Clock;
 import java.time.Instant;
+import org.apache.commons.lang3.StringUtils;
 
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class FindFilesFromCvpAndCarServiceImpl implements FindFilesFromCvpAndCarService {
-
-    private static final String JOB_NAME = "find-files-from-cvp-and-car";
+public class FindFilesFromCvpOrCarServiceImpl implements FindFilesFromCvpOrCarService {
 
     private final JobLastSuccessfulRunTimeRepository jobLastSuccessfulRunTimeRepository;
     private final Clock clock;
 
     @Override
     @Transactional
-    public void findFilesFromCvpAndCar(int batchSize) {
+    public void findFiles(String storageAccountName, String containerName, String jobName, int batchSize) {
+        if (StringUtils.isBlank(storageAccountName)) {
+            throw new IllegalArgumentException("Storage account name must be configured");
+        }
+        if (StringUtils.isBlank(containerName)) {
+            throw new IllegalArgumentException("Container name must be configured");
+        }
         Instant jobStartTime = clock.instant();
-        JobLastSuccessfulRunTimeEntity lastRun = jobLastSuccessfulRunTimeRepository.findById(JOB_NAME)
+        JobLastSuccessfulRunTimeEntity lastRun = jobLastSuccessfulRunTimeRepository.findById(jobName)
             .orElseGet(() -> {
                 JobLastSuccessfulRunTimeEntity newLastRun = new JobLastSuccessfulRunTimeEntity();
-                newLastRun.setJobName(JOB_NAME);
+                newLastRun.setJobName(jobName);
                 return newLastRun;
             });
         Instant lastSuccessfulRunTime = lastRun.getLastSuccessfulRunTimestampUtc();
-        log.info("FindFilesFromCVPAndCAR job: current time UTC is {}, last successful run time UTC is {}, and batch size is {}",
+        log.info("Job={}, container={}, storageAccount={}, current time UTC is {}, last successful run time UTC is {}, and batch size is {}",
+                 jobName, containerName, storageAccountName,
                  jobStartTime,
                  lastSuccessfulRunTime == null ? "none" : lastSuccessfulRunTime,
                  batchSize);

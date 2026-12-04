@@ -18,7 +18,7 @@ import uk.gov.hmcts.darts.common.entity.JobLastSuccessfulRunTimeEntity;
 import uk.gov.hmcts.darts.common.repository.AutomatedTaskRepository;
 import uk.gov.hmcts.darts.common.repository.JobLastSuccessfulRunTimeRepository;
 import uk.gov.hmcts.darts.common.repository.UserAccountRepository;
-import uk.gov.hmcts.darts.task.config.FindFilesFromCvpAndCarAutomatedTaskConfig;
+import uk.gov.hmcts.darts.task.config.FindFilesFromCvpAutomatedTaskConfig;
 import uk.gov.hmcts.darts.task.status.AutomatedTaskStatus;
 import uk.gov.hmcts.darts.testutils.PostgresIntegrationBase;
 
@@ -38,9 +38,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @Execution(ExecutionMode.SAME_THREAD)
-class FindFilesFromCvpAndCarAutomatedTaskIntTest extends PostgresIntegrationBase {
+class FindFilesFromCvpAutomatedTaskIntTest extends PostgresIntegrationBase {
 
-    private static final String JOB_NAME = "find-files-from-cvp-and-car";
+    private static final String JOB_NAME = "find-files-from-cvp";
     private static final Instant PREVIOUS_RUN_TIME = Instant.parse("2026-11-06T10:00:00Z");
     private static final Instant NOW_UTC_TIME = Instant.parse("2026-11-06T10:10:00Z");
 
@@ -49,12 +49,12 @@ class FindFilesFromCvpAndCarAutomatedTaskIntTest extends PostgresIntegrationBase
     @MockitoSpyBean
     private JobLastSuccessfulRunTimeRepository lastRunRepository;
     @MockitoSpyBean
-    private FindFilesFromCvpAndCarAutomatedTask task;
+    private FindFilesFromCvpAutomatedTask task;
 
     @Autowired
     private UserAccountRepository userAccountRepository;
     @Autowired
-    private FindFilesFromCvpAndCarAutomatedTaskConfig config;
+    private FindFilesFromCvpAutomatedTaskConfig config;
 
     @MockitoBean
     private Clock clock;
@@ -71,7 +71,7 @@ class FindFilesFromCvpAndCarAutomatedTaskIntTest extends PostgresIntegrationBase
         lastRunRepository.deleteById(JOB_NAME);
 
         AutomatedTaskEntity taskDetails =
-            automatedTaskRepository.findByTaskName("FindFilesFromCVPAndCAR").orElseThrow();
+            automatedTaskRepository.findByTaskName("FindFilesfromCVP").orElseThrow();
 
         taskDetails.setTaskEnabled(false);
         automatedTaskRepository.saveAndFlush(taskDetails);
@@ -81,12 +81,12 @@ class FindFilesFromCvpAndCarAutomatedTaskIntTest extends PostgresIntegrationBase
     @Transactional
     void findByTaskName_returnsDisabledTask_whenFindFilesTaskExistsAndDisabled() {
         AutomatedTaskEntity taskDetails =
-            automatedTaskRepository.findByTaskName("FindFilesFromCVPAndCAR").orElseThrow();
+            automatedTaskRepository.findByTaskName("FindFilesfromCVP").orElseThrow();
 
         taskDetails.setTaskEnabled(false);
         automatedTaskRepository.saveAndFlush(taskDetails);
 
-        assertThat(automatedTaskRepository.findByTaskName("FindFilesFromCVPAndCAR").orElseThrow().getTaskEnabled())
+        assertThat(automatedTaskRepository.findByTaskName("FindFilesfromCVP").orElseThrow().getTaskEnabled())
             .isFalse();
     }
 
@@ -94,12 +94,12 @@ class FindFilesFromCvpAndCarAutomatedTaskIntTest extends PostgresIntegrationBase
     @Transactional
     void findByTaskName_returnsEnabledTask_whenFindFilesTaskExistsAndEnabled() {
         AutomatedTaskEntity taskDetails =
-            automatedTaskRepository.findByTaskName("FindFilesFromCVPAndCAR").orElseThrow();
+            automatedTaskRepository.findByTaskName("FindFilesfromCVP").orElseThrow();
 
         taskDetails.setTaskEnabled(true);
         automatedTaskRepository.saveAndFlush(taskDetails);
 
-        assertThat(automatedTaskRepository.findByTaskName("FindFilesFromCVPAndCAR").orElseThrow().getTaskEnabled())
+        assertThat(automatedTaskRepository.findByTaskName("FindFilesfromCVP").orElseThrow().getTaskEnabled())
             .isTrue();
     }
 
@@ -114,7 +114,7 @@ class FindFilesFromCvpAndCarAutomatedTaskIntTest extends PostgresIntegrationBase
         LocalDateTime currentTime, LocalDateTime expectedNextRun
     ) {
         AutomatedTaskEntity taskDetails =
-            automatedTaskRepository.findByTaskName("FindFilesFromCVPAndCAR").orElseThrow();
+            automatedTaskRepository.findByTaskName("FindFilesfromCVP").orElseThrow();
 
         CronExpression cron = CronExpression.parse(taskDetails.getCronExpression());
 
@@ -156,7 +156,7 @@ class FindFilesFromCvpAndCarAutomatedTaskIntTest extends PostgresIntegrationBase
     @Transactional
     void run_shouldNotCreateLastSuccessfulRunTimestamp_whenTaskDisabled() {
         AutomatedTaskEntity taskDetails =
-            automatedTaskRepository.findByTaskName("FindFilesFromCVPAndCAR").orElseThrow();
+            automatedTaskRepository.findByTaskName("FindFilesfromCVP").orElseThrow();
 
         assertThat(taskDetails.getTaskEnabled()).isFalse();
         task.setLastCronExpression(taskDetails.getCronExpression());
@@ -215,7 +215,7 @@ class FindFilesFromCvpAndCarAutomatedTaskIntTest extends PostgresIntegrationBase
 
     private void enableTaskAndSetUpForExecution() {
         AutomatedTaskEntity taskDetails =
-            automatedTaskRepository.findByTaskName("FindFilesFromCVPAndCAR").orElseThrow();
+            automatedTaskRepository.findByTaskName("FindFilesfromCVP").orElseThrow();
 
         taskDetails.setTaskEnabled(true);
         automatedTaskRepository.saveAndFlush(taskDetails);

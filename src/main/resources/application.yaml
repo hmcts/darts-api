@@ -638,8 +638,11 @@ darts:
         lock:
           at-least-for: PT1M
           at-most-for: PT59M
-      find-files-from-cvp-and-car:
-        system-user-email: system_FindFilesFromCVPAndCARAutomatedTask@hmcts.net
+      find-files-from-cvp:
+        job-name: find-files-from-cvp
+        container-name: ${CVP_CONTAINER_NAME:}
+        storage-account-name: ${CVP_STORAGE_ACCOUNT_NAME:}
+        system-user-email: system_FindFilesFromCVPAutomatedTask@hmcts.net
         lock:
           at-least-for: PT1M
           at-most-for: PT9M
