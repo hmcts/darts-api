@@ -10,6 +10,7 @@ import uk.gov.hmcts.darts.common.repository.JobLastSuccessfulRunTimeRepository;
 
 import java.time.Clock;
 import java.time.Instant;
+import org.apache.commons.lang3.StringUtils;
 
 @Service
 @Slf4j
@@ -22,6 +23,12 @@ public class FindFilesFromCvpOrCarServiceImpl implements FindFilesFromCvpOrCarSe
     @Override
     @Transactional
     public void findFiles(String storageAccountName, String containerName, String jobName, int batchSize) {
+        if (StringUtils.isBlank(storageAccountName)) {
+            throw new IllegalStateException("Storage account name must be configured");
+        }
+        if (StringUtils.isBlank(containerName)) {
+            throw new IllegalStateException("Container name must be configured");
+        }
         Instant jobStartTime = clock.instant();
         JobLastSuccessfulRunTimeEntity lastRun = jobLastSuccessfulRunTimeRepository.findById(jobName)
             .orElseGet(() -> {
@@ -30,7 +37,7 @@ public class FindFilesFromCvpOrCarServiceImpl implements FindFilesFromCvpOrCarSe
                 return newLastRun;
             });
         Instant lastSuccessfulRunTime = lastRun.getLastSuccessfulRunTimestampUtc();
-        log.info("Job {}: container={}, storageAccount={}, current time UTC is {}, last successful run time UTC is {}, and batch size is {}",
+        log.info("Job={}, container={}, storageAccount={}, current time UTC is {}, last successful run time UTC is {}, and batch size is {}",
                  jobName, containerName, storageAccountName,
                  jobStartTime,
                  lastSuccessfulRunTime == null ? "none" : lastSuccessfulRunTime,

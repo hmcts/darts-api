@@ -8,7 +8,6 @@ CREATE TABLE external_audio_file_to_ingest_from_blob_store
     claimed_at_utc              TIMESTAMP WITH TIME ZONE,
     error                       TEXT,
     created_ts_utc              TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT external_audio_file_source_path_uq UNIQUE (source_full_filepath),
     CONSTRAINT external_audio_file_status_ck CHECK (ingestion_status IN ('NEW', 'CLAIMED', 'FAILED'))
 );
 
