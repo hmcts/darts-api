@@ -76,4 +76,32 @@ class DataManagementAzureClientFactoryImplTest {
         BlobClient blobClient = dataManagementFactoryImpl.getBlobClient(blobContainerClient, BLOB_ID);
         assertNotNull(blobClient);
     }
+
+    @Test
+    void getBlobServiceClientWithManagedIdentity_reuseClient_sameStorageAccount() {
+        BlobServiceClient first = dataManagementFactoryImpl.getBlobServiceClientWithManagedIdentity("cvpaccountone");
+        BlobServiceClient second = dataManagementFactoryImpl.getBlobServiceClientWithManagedIdentity("cvpaccountone");
+
+        Assertions.assertSame(first, second);
+        Assertions.assertEquals("https://cvpaccountone.blob.core.windows.net", first.getAccountUrl());
+        Assertions.assertEquals("cvpaccountone", first.getAccountName());
+    }
+
+    @Test
+    void getBlobServiceClientWithManagedIdentity_createSeparateClients_differentStorageAccounts() {
+        BlobServiceClient first = dataManagementFactoryImpl.getBlobServiceClientWithManagedIdentity("cvpaccountone");
+        BlobServiceClient second = dataManagementFactoryImpl.getBlobServiceClientWithManagedIdentity("cvpaccounttwo");
+
+        Assertions.assertNotSame(first, second);
+        Assertions.assertEquals("cvpaccounttwo", second.getAccountName());
+    }
+
+    @Test
+    void getBlobServiceClientWithManagedIdentity_keepAuthenticationSeparate_sameEndpointUsedForSas() {
+        BlobServiceClient identityClient = dataManagementFactoryImpl.getBlobServiceClientWithManagedIdentity("cvpaccountone");
+        BlobServiceClient sasClient = dataManagementFactoryImpl.getBlobServiceClientWithSasEndpoint(identityClient.getAccountUrl());
+
+        Assertions.assertNotSame(identityClient, sasClient);
+    }
+
 }

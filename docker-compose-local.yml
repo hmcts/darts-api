@@ -124,8 +124,11 @@ services:
       - darts-network
 
   darts-blob-storage:
+    command: azurite --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0 --skipApiVersionCheck --location /data
     container_name: darts-blob-storage
     image: mcr.microsoft.com/azure-storage/azurite
+    environment:
+      AZURITE_ACCOUNTS: "cvprecordingssboxsa:Xs4AgNo9EoE7szFtUPcChTQID3wGyH6iWkCskRUSGlY="
     ports:
       - "10000:10000"
       - "10001:10001"

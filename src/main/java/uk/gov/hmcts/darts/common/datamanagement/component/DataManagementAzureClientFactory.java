@@ -12,4 +12,6 @@ public interface DataManagementAzureClientFactory {
     BlobServiceClient getBlobServiceClient(String containerString);
 
     BlobServiceClient getBlobServiceClientWithSasEndpoint(String sasEndpoint);
+
+    BlobServiceClient getBlobServiceClientWithManagedIdentity(String storageAccountName);
 }

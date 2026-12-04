@@ -1,5 +1,6 @@
 package uk.gov.hmcts.darts.task.runner.impl;
 
+import com.azure.storage.blob.BlobContainerClient;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,8 @@ import org.springframework.scheduling.support.CronExpression;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.annotation.Transactional;
+import uk.gov.hmcts.darts.audio.service.AudioBlobClientProvider;
+import uk.gov.hmcts.darts.audio.service.AudioBlobPageReader;
 import uk.gov.hmcts.darts.common.entity.AutomatedTaskEntity;
 import uk.gov.hmcts.darts.common.entity.JobLastSuccessfulRunTimeEntity;
 import uk.gov.hmcts.darts.common.repository.AutomatedTaskRepository;
@@ -30,6 +33,7 @@ import java.time.ZoneOffset;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -57,10 +61,17 @@ class FindFilesFromCvpAutomatedTaskIntTest extends PostgresIntegrationBase {
     private FindFilesFromCvpAutomatedTaskConfig config;
 
     @MockitoBean
+    private AudioBlobClientProvider clientProvider;
+    @MockitoBean
+    private AudioBlobPageReader reader;
+    @MockitoBean
+    private BlobContainerClient container;
+    @MockitoBean
     private Clock clock;
 
     @BeforeEach
     void setUpClock() {
+        when(clientProvider.getContainer(anyString(), anyString())).thenReturn(container);
         when(clock.instant()).thenReturn(NOW_UTC_TIME);
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);
     }

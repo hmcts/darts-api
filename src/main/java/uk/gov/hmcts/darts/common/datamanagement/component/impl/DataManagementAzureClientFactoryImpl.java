@@ -1,5 +1,6 @@
 package uk.gov.hmcts.darts.common.datamanagement.component.impl;
 
+import com.azure.identity.DefaultAzureCredentialBuilder;
 import com.azure.storage.blob.BlobClient;
 import com.azure.storage.blob.BlobContainerClient;
 import com.azure.storage.blob.BlobServiceClient;
@@ -42,4 +43,13 @@ public class DataManagementAzureClientFactoryImpl implements DataManagementAzure
         return blobServiceClientMap.computeIfAbsent(sasEndpoint, k -> new BlobServiceClientBuilder()
             .endpoint(sasEndpoint).buildClient());
     }
+
+    @Override
+    public BlobServiceClient getBlobServiceClientWithManagedIdentity(String storageAccountName) {
+        return blobServiceClientMap.computeIfAbsent("managed-identity:" + storageAccountName, account -> new BlobServiceClientBuilder()
+            .endpoint("https://" + storageAccountName + ".blob.core.windows.net")
+            .credential(new DefaultAzureCredentialBuilder().build())
+            .buildClient());
+    }
+
 }
