@@ -24,10 +24,10 @@ public class FindFilesFromCvpOrCarServiceImpl implements FindFilesFromCvpOrCarSe
     @Transactional
     public void findFiles(String storageAccountName, String containerName, String jobName, int batchSize) {
         if (StringUtils.isBlank(storageAccountName)) {
-            throw new IllegalStateException("Storage account name must be configured");
+            throw new IllegalArgumentException("Storage account name must be configured");
         }
         if (StringUtils.isBlank(containerName)) {
-            throw new IllegalStateException("Container name must be configured");
+            throw new IllegalArgumentException("Container name must be configured");
         }
         Instant jobStartTime = clock.instant();
         JobLastSuccessfulRunTimeEntity lastRun = jobLastSuccessfulRunTimeRepository.findById(jobName)
