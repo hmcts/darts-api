@@ -19,6 +19,7 @@
     "Judge_2"
   ],
   "transcript_file_name": "test.doc",
+  "is_archived": false,
   "hearing_date": "2023-06-20",
   "request_type": "SENTENCING_REMARKS",
   "is_manual": true,

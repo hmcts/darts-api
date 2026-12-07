@@ -48,6 +48,7 @@ public enum AutomatedTaskName {
     CLEAN_UP_DETS_DATA("CleanUpDetsData"),
     INBOUND_AUDIO_FAILURE_CORRECTION_TASK_NAME("InboundAudioFailureCorrection"),
     DISABLE_INACTIVE_USER_ACCOUNTS("DisableInactiveUserAccounts");
+    FIND_FILES_FROM_CVP_AND_CAR_TASK_NAME("FindFilesFromCVPAndCAR");
 
     private final String taskName;
     private final String conditionalOnSpEL;
