@@ -2,6 +2,7 @@ package uk.gov.hmcts.darts.audio.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.darts.audio.service.FindFilesFromCvpOrCarService;
@@ -10,7 +11,6 @@ import uk.gov.hmcts.darts.common.repository.JobLastSuccessfulRunTimeRepository;
 
 import java.time.Clock;
 import java.time.Instant;
-import org.apache.commons.lang3.StringUtils;
 
 @Service
 @Slf4j
