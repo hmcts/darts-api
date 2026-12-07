@@ -60,6 +60,12 @@ class FindFilesFromCvpAutomatedTaskIntTest extends PostgresIntegrationBase {
     private Clock clock;
 
     @BeforeEach
+    void setupConfig() {
+        config.setContainerName("crime-recordings");
+        config.setStorageAccountName("cvprecordingssboxsa");
+    }
+
+    @BeforeEach
     void setUpClock() {
         when(clock.instant()).thenReturn(NOW_UTC_TIME);
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);
@@ -71,7 +77,7 @@ class FindFilesFromCvpAutomatedTaskIntTest extends PostgresIntegrationBase {
         lastRunRepository.deleteById(JOB_NAME);
 
         AutomatedTaskEntity taskDetails =
-            automatedTaskRepository.findByTaskName("FindFilesfromCVP").orElseThrow();
+            automatedTaskRepository.findByTaskName("FindFilesFromCVP").orElseThrow();
 
         taskDetails.setTaskEnabled(false);
         automatedTaskRepository.saveAndFlush(taskDetails);
@@ -81,12 +87,12 @@ class FindFilesFromCvpAutomatedTaskIntTest extends PostgresIntegrationBase {
     @Transactional
     void findByTaskName_returnsDisabledTask_whenFindFilesTaskExistsAndDisabled() {
         AutomatedTaskEntity taskDetails =
-            automatedTaskRepository.findByTaskName("FindFilesfromCVP").orElseThrow();
+            automatedTaskRepository.findByTaskName("FindFilesFromCVP").orElseThrow();
 
         taskDetails.setTaskEnabled(false);
         automatedTaskRepository.saveAndFlush(taskDetails);
 
-        assertThat(automatedTaskRepository.findByTaskName("FindFilesfromCVP").orElseThrow().getTaskEnabled())
+        assertThat(automatedTaskRepository.findByTaskName("FindFilesFromCVP").orElseThrow().getTaskEnabled())
             .isFalse();
     }
 
@@ -94,12 +100,12 @@ class FindFilesFromCvpAutomatedTaskIntTest extends PostgresIntegrationBase {
     @Transactional
     void findByTaskName_returnsEnabledTask_whenFindFilesTaskExistsAndEnabled() {
         AutomatedTaskEntity taskDetails =
-            automatedTaskRepository.findByTaskName("FindFilesfromCVP").orElseThrow();
+            automatedTaskRepository.findByTaskName("FindFilesFromCVP").orElseThrow();
 
         taskDetails.setTaskEnabled(true);
         automatedTaskRepository.saveAndFlush(taskDetails);
 
-        assertThat(automatedTaskRepository.findByTaskName("FindFilesfromCVP").orElseThrow().getTaskEnabled())
+        assertThat(automatedTaskRepository.findByTaskName("FindFilesFromCVP").orElseThrow().getTaskEnabled())
             .isTrue();
     }
 
@@ -114,7 +120,7 @@ class FindFilesFromCvpAutomatedTaskIntTest extends PostgresIntegrationBase {
         LocalDateTime currentTime, LocalDateTime expectedNextRun
     ) {
         AutomatedTaskEntity taskDetails =
-            automatedTaskRepository.findByTaskName("FindFilesfromCVP").orElseThrow();
+            automatedTaskRepository.findByTaskName("FindFilesFromCVP").orElseThrow();
 
         CronExpression cron = CronExpression.parse(taskDetails.getCronExpression());
 
@@ -156,7 +162,7 @@ class FindFilesFromCvpAutomatedTaskIntTest extends PostgresIntegrationBase {
     @Transactional
     void run_shouldNotCreateLastSuccessfulRunTimestamp_whenTaskDisabled() {
         AutomatedTaskEntity taskDetails =
-            automatedTaskRepository.findByTaskName("FindFilesfromCVP").orElseThrow();
+            automatedTaskRepository.findByTaskName("FindFilesFromCVP").orElseThrow();
 
         assertThat(taskDetails.getTaskEnabled()).isFalse();
         task.setLastCronExpression(taskDetails.getCronExpression());
@@ -206,6 +212,32 @@ class FindFilesFromCvpAutomatedTaskIntTest extends PostgresIntegrationBase {
             .isEqualTo(PREVIOUS_RUN_TIME);
     }
 
+    @Test
+    void run_shouldNotUpdateLastSuccessfulRunTimestamp_whenEmptyContainer() {
+        savePreviousSuccessfulRun();
+        config.setContainerName("");
+        enableTaskAndSetUpForExecution();
+
+        task.run(false);
+
+        assertThat(task.getAutomatedTaskStatus()).isEqualTo(AutomatedTaskStatus.FAILED);
+        assertThat(lastRunRepository.findById(JOB_NAME).orElseThrow().getLastSuccessfulRunTimestampUtc())
+            .isEqualTo(PREVIOUS_RUN_TIME);
+    }
+
+    @Test
+    void run_shouldNotUpdateLastSuccessfulRunTimestamp_whenEmptyStorageAccount() {
+        savePreviousSuccessfulRun();
+        config.setStorageAccountName("");
+        enableTaskAndSetUpForExecution();
+
+        task.run(false);
+
+        assertThat(task.getAutomatedTaskStatus()).isEqualTo(AutomatedTaskStatus.FAILED);
+        assertThat(lastRunRepository.findById(JOB_NAME).orElseThrow().getLastSuccessfulRunTimestampUtc())
+            .isEqualTo(PREVIOUS_RUN_TIME);
+    }
+
     private void savePreviousSuccessfulRun() {
         JobLastSuccessfulRunTimeEntity previousRun = new JobLastSuccessfulRunTimeEntity();
         previousRun.setJobName(JOB_NAME);
@@ -215,7 +247,7 @@ class FindFilesFromCvpAutomatedTaskIntTest extends PostgresIntegrationBase {
 
     private void enableTaskAndSetUpForExecution() {
         AutomatedTaskEntity taskDetails =
-            automatedTaskRepository.findByTaskName("FindFilesfromCVP").orElseThrow();
+            automatedTaskRepository.findByTaskName("FindFilesFromCVP").orElseThrow();
 
         taskDetails.setTaskEnabled(true);
         automatedTaskRepository.saveAndFlush(taskDetails);

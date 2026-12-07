@@ -111,4 +111,36 @@ class FindFilesFromCvpOrCarServiceImplTest {
 
         assertThatThrownBy(() -> service.findFiles("test-storage", "cvp", "find-files-from-cvp", 1000)).isSameAs(failure);
     }
+
+    @Test
+    void findFilesFromCvp_throwsIllegalArgumentException_whenStorageAccountIsNull() {
+        FindFilesFromCvpOrCarServiceImpl service = new FindFilesFromCvpOrCarServiceImpl(repository, Clock.fixed(START_TIME, ZoneOffset.UTC));
+
+        assertThatThrownBy(() -> service.findFiles(null, "cvp", "find-files-from-cvp", 1000))
+            .isInstanceOf(IllegalArgumentException.class).hasMessage("Storage account name must be configured");
+    }
+
+    @Test
+    void findFilesFromCvp_throwsIllegalArgumentException_whenStorageAccountIsEmpty() {
+        FindFilesFromCvpOrCarServiceImpl service = new FindFilesFromCvpOrCarServiceImpl(repository, Clock.fixed(START_TIME, ZoneOffset.UTC));
+
+        assertThatThrownBy(() -> service.findFiles("", "cvp", "find-files-from-cvp", 1000))
+            .isInstanceOf(IllegalArgumentException.class).hasMessage("Storage account name must be configured");
+    }
+
+    @Test
+    void findFilesFromCvp_throwsIllegalArgumentException_whenContainerIsNull() {
+        FindFilesFromCvpOrCarServiceImpl service = new FindFilesFromCvpOrCarServiceImpl(repository, Clock.fixed(START_TIME, ZoneOffset.UTC));
+
+        assertThatThrownBy(() -> service.findFiles("test-storage", null, "find-files-from-cvp", 1000))
+            .isInstanceOf(IllegalArgumentException.class).hasMessage("Container name must be configured");
+    }
+
+    @Test
+    void findFilesFromCvp_throwsIllegalArgumentException_whenContainerIsEmpty() {
+        FindFilesFromCvpOrCarServiceImpl service = new FindFilesFromCvpOrCarServiceImpl(repository, Clock.fixed(START_TIME, ZoneOffset.UTC));
+
+        assertThatThrownBy(() -> service.findFiles("test-storage", "", "find-files-from-cvp", 1000))
+            .isInstanceOf(IllegalArgumentException.class).hasMessage("Container name must be configured");
+    }
 }

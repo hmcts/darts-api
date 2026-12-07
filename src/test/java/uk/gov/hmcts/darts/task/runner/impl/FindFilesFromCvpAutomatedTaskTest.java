@@ -58,10 +58,10 @@ class FindFilesFromCvpAutomatedTaskTest {
         task = spy(new FindFilesFromCvpAutomatedTask(repository, config, logApi, lockService, service));
         task.setLastCronExpression("0 */10 * * * *");
         taskDetails = new AutomatedTaskEntity();
-        taskDetails.setTaskName("FindFilesfromCVP");
+        taskDetails.setTaskName("FindFilesFromCVP");
         taskDetails.setCronExpression("0 */10 * * * *");
         taskDetails.setBatchSize(1000);
-        when(repository.findByTaskName("FindFilesfromCVP")).thenReturn(Optional.of(taskDetails));
+        when(repository.findByTaskName("FindFilesFromCVP")).thenReturn(Optional.of(taskDetails));
     }
 
     @Test

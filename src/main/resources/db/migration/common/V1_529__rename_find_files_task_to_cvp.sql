@@ -1,5 +1,5 @@
 UPDATE automated_task
-SET task_name = 'FindFilesfromCVP',
+SET task_name = 'FindFilesFromCVP',
     task_description = 'Find files from the CVP container and record the last successful run time',
     last_modified_ts = CURRENT_TIMESTAMP,
     last_modified_by = 0
