@@ -64,8 +64,13 @@ public class AuthorisationApiImpl implements AuthorisationApi {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public boolean hasAdminRole() {
+        return userHasOneOfRoles(List.of(SecurityRoleEnum.SUPER_ADMIN, SecurityRoleEnum.SUPER_USER));
+    }
+
+    @Override
     public List<Integer> getListOfCourthouseIdsUserHasAccessTo() {
         return userIdentity.getListOfCourthouseIdsUserHasAccessTo();
     }
-
 }
