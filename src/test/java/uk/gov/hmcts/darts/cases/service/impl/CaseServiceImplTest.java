@@ -182,15 +182,47 @@ class CaseServiceImplTest {
     }
 
     @Test
-    void getCasesById_ReturnsLinkedCases() {
+    void getCasesById_shouldReturnLinkedCases_whenNonAdminAndLinkedCasesHaveHearings() {
         CourtCaseEntity courtCase = CommonTestDataUtil.createCaseWithId("Case00001", 101);
         CourthouseEntity courthouse = CommonTestDataUtil.createCourthouse(SWANSEA);
         CourtroomEntity courtroom = CommonTestDataUtil.createCourtroom(courthouse, "1");
         HearingEntity hearing = CommonTestDataUtil.createHearing(courtCase, courtroom, LocalDate.of(2023, Month.JULY, 7), true);
         courtCase.setHearings(List.of(hearing));
         CourtCaseEntity linkedCase = CommonTestDataUtil.createCaseWithId("LinkedCase1", 202);
+        HearingEntity linkedCaseHearing = CommonTestDataUtil.createHearing(linkedCase, courtroom, LocalDate.of(2023, Month.JULY, 7), true);
+        linkedCase.setHearings(List.of(linkedCaseHearing));
         when(caseRepository.findById(101)).thenReturn(Optional.of(courtCase));
         when(caseLinkedCaseService.getLinkedCases(courtCase)).thenReturn(List.of(createLinkedCase(courtCase, linkedCase)));
+        when(authorisationApi.hasAdminRole()).thenReturn(false);
+        when(authorisationApi.getListOfCourthouseIdsUserHasAccessTo()).thenReturn(List.of(linkedCase.getCourthouse().getId()));
+
+        SingleCase result = caseService.getCasesById(101);
+
+        assertThat(result.getLinkedCases())
+            .extracting(linkedCaseResult -> linkedCaseResult.getCaseNumber(), linkedCaseResult -> linkedCaseResult.getActiveLink())
+            .containsExactly(tuple("LinkedCase1", true));
+    }
+
+    @Test
+    void getCasesById_shouldExcludeLinkedCases_whenNonAdminAndLinkedCasesDoNotHaveHearings() {
+        CourtCaseEntity courtCase = caseWithActualHearing("Case00001", 101);
+        CourtCaseEntity linkedCase = CommonTestDataUtil.createCaseWithId("LinkedCase1", 202);
+        when(caseRepository.findById(101)).thenReturn(Optional.of(courtCase));
+        when(caseLinkedCaseService.getLinkedCases(courtCase)).thenReturn(List.of(createLinkedCase(courtCase, linkedCase)));
+        when(authorisationApi.hasAdminRole()).thenReturn(false);
+
+        SingleCase result = caseService.getCasesById(101);
+
+        assertThat(result.getLinkedCases()).isNull();
+    }
+
+    @Test
+    void getCasesById_shouldReturnLinkedCases_whenAdminAndLinkedCasesDoNotHaveHearings() {
+        CourtCaseEntity courtCase = caseWithActualHearing("Case00001", 101);
+        CourtCaseEntity linkedCase = CommonTestDataUtil.createCaseWithId("LinkedCase1", 202);
+        when(caseRepository.findById(101)).thenReturn(Optional.of(courtCase));
+        when(caseLinkedCaseService.getLinkedCases(courtCase)).thenReturn(List.of(createLinkedCase(courtCase, linkedCase)));
+        when(authorisationApi.hasAdminRole()).thenReturn(true);
         when(authorisationApi.getListOfCourthouseIdsUserHasAccessTo()).thenReturn(List.of(linkedCase.getCourthouse().getId()));
 
         SingleCase result = caseService.getCasesById(101);
@@ -595,6 +627,15 @@ class CaseServiceImplTest {
         linkedCaseEntity.setCourtCase1(courtCase);
         linkedCaseEntity.setCourtCase2(linkedCase);
         return linkedCaseEntity;
+    }
+
+    private CourtCaseEntity caseWithActualHearing(String caseNumber, int caseId) {
+        CourtCaseEntity courtCase = CommonTestDataUtil.createCaseWithId(caseNumber, caseId);
+        CourthouseEntity courthouse = CommonTestDataUtil.createCourthouse(SWANSEA);
+        CourtroomEntity courtroom = CommonTestDataUtil.createCourtroom(courthouse, "1");
+        HearingEntity hearing = CommonTestDataUtil.createHearing(courtCase, courtroom, LocalDate.of(2023, Month.JULY, 7), true);
+        courtCase.setHearings(List.of(hearing));
+        return courtCase;
     }
 
     @Test
