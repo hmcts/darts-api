@@ -47,5 +47,6 @@ public class CaseLinkImportEntity extends CreatedModifiedBaseEntity {
     @Column(name = "error_code")
     private String errorCode;
 
+    @Column(name = "error_message")
     private String errorMessage;
 }
