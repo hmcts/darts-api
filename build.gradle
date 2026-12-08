@@ -296,6 +296,7 @@ def coverageExclusions = [
 
 jacocoTestReport {
   executionData(test, integration)
+  mustRunAfter test, integration
   reports {
     xml.required = true
     csv.required = false
@@ -339,14 +340,10 @@ tasks.jacocoTestCoverageVerification {
   }
 }
 
-project.tasks.named('sonarqube').configure { task ->
-  task.dependsOn jacocoTestReport
-}
-project.tasks.named('check').configure { task ->
-  task.finalizedBy integration
-}
+project.tasks['sonarqube'].dependsOn jacocoTestReport
+project.tasks['check'].dependsOn integration
 
-jacocoTestReport.dependsOn check
+// Reporting consumes existing execution data without rerunning failed tests in Jenkins.
 jacocoTestCoverageVerification.dependsOn jacocoTestReport
 
 sonarqube {
