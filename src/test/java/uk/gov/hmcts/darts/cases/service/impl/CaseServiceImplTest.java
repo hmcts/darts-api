@@ -193,7 +193,7 @@ class CaseServiceImplTest {
         linkedCase.setHearings(List.of(linkedCaseHearing));
         when(caseRepository.findById(101)).thenReturn(Optional.of(courtCase));
         when(caseLinkedCaseService.getLinkedCases(courtCase)).thenReturn(List.of(createLinkedCase(courtCase, linkedCase)));
-        when(authorisationApi.hasAdminRole()).thenReturn(false);
+        when(authorisationApi.userHasAdminRole()).thenReturn(false);
         when(authorisationApi.getListOfCourthouseIdsUserHasAccessTo()).thenReturn(List.of(linkedCase.getCourthouse().getId()));
 
         SingleCase result = caseService.getCasesById(101);
@@ -209,7 +209,7 @@ class CaseServiceImplTest {
         CourtCaseEntity linkedCase = CommonTestDataUtil.createCaseWithId("LinkedCase1", 202);
         when(caseRepository.findById(101)).thenReturn(Optional.of(courtCase));
         when(caseLinkedCaseService.getLinkedCases(courtCase)).thenReturn(List.of(createLinkedCase(courtCase, linkedCase)));
-        when(authorisationApi.hasAdminRole()).thenReturn(false);
+        when(authorisationApi.userHasAdminRole()).thenReturn(false);
 
         SingleCase result = caseService.getCasesById(101);
 
@@ -222,7 +222,7 @@ class CaseServiceImplTest {
         CourtCaseEntity linkedCase = CommonTestDataUtil.createCaseWithId("LinkedCase1", 202);
         when(caseRepository.findById(101)).thenReturn(Optional.of(courtCase));
         when(caseLinkedCaseService.getLinkedCases(courtCase)).thenReturn(List.of(createLinkedCase(courtCase, linkedCase)));
-        when(authorisationApi.hasAdminRole()).thenReturn(true);
+        when(authorisationApi.userHasAdminRole()).thenReturn(true);
         when(authorisationApi.getListOfCourthouseIdsUserHasAccessTo()).thenReturn(List.of(linkedCase.getCourthouse().getId()));
 
         SingleCase result = caseService.getCasesById(101);

@@ -142,7 +142,7 @@ public class CaseServiceImpl implements CaseService {
         }
         List<CourtCaseEntity> linkedCases = LinkedCaseMapper.mapLinkedCases(caseEntity, caseLinkedCaseService.getLinkedCases(caseEntity));
 
-        if (!authorisationApi.hasAdminRole()) {
+        if (!authorisationApi.userHasAdminRole()) {
             linkedCases = linkedCases.stream().filter(courtCase -> !courtCase.getHearings().isEmpty()).toList();
         }
 
@@ -200,7 +200,7 @@ public class CaseServiceImpl implements CaseService {
         List<CourtCaseEntity> courtCases = getCourtCases(hearings);
         List<CaseLinkedCaseEntity> linkedCaseEntities = caseLinkedCaseService.getLinkedCasesByCourtCases(courtCases);
 
-        if (!authorisationApi.hasAdminRole()) {
+        if (!authorisationApi.userHasAdminRole()) {
             linkedCaseEntities = linkedCaseEntities.stream()
                 .filter(linkedCaseEntity -> !linkedCaseEntity.getCourtCase1().getHearings().isEmpty()
                     && !linkedCaseEntity.getCourtCase2().getHearings().isEmpty())
