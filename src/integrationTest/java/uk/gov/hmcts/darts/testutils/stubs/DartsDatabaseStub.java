@@ -67,6 +67,8 @@ import uk.gov.hmcts.darts.common.repository.ArmRpoExecutionDetailRepository;
 import uk.gov.hmcts.darts.common.repository.AuditRepository;
 import uk.gov.hmcts.darts.common.repository.AutomatedTaskRepository;
 import uk.gov.hmcts.darts.common.repository.CaseDocumentRepository;
+import uk.gov.hmcts.darts.common.repository.CaseLinkImportRepository;
+import uk.gov.hmcts.darts.common.repository.CaseLinkImportResultRepository;
 import uk.gov.hmcts.darts.common.repository.CaseLinkedCaseRepository;
 import uk.gov.hmcts.darts.common.repository.CaseManagementRetentionRepository;
 import uk.gov.hmcts.darts.common.repository.CaseRepository;
@@ -300,6 +302,8 @@ public class DartsDatabaseStub {
                              CaseDocumentEntity.class,
                              MediaEntity.class,
                              TranscriptionDocumentEntity.class);
+            caseLinkImportResultRepository.deleteAllInBatch();
+            caseLinkImportRepository.deleteAllInBatch();
             objectStateRecordRepository.deleteAllInBatch();
             transcriptionLinkedCaseRepository.deleteAllInBatch();
             dataAnonymisationRepository.deleteAllInBatch();
