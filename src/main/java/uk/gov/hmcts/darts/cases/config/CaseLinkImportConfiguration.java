@@ -1,6 +1,5 @@
 package uk.gov.hmcts.darts.cases.config;
 
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
@@ -17,17 +16,5 @@ import org.springframework.validation.annotation.Validated;
 public class CaseLinkImportConfiguration {
 
     @NotNull
-    private DataSize maxFileSize;
-
-    @Min(1)
-    private int maxRows;
-
-    @Min(1)
-    private int maxRecordCharacters;
-
-    @Min(1)
-    private int failurePageSize;
-
-    @Min(1)
-    private int auditBatchSize;
+    private DataSize maxFileSize = DataSize.ofMegabytes(25);
 }
