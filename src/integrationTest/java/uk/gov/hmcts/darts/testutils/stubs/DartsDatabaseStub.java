@@ -177,6 +177,8 @@ public class DartsDatabaseStub {
     private final ArmRpoExecutionDetailRepository armRpoExecutionDetailRepository;
     private final AuditRepository auditRepository;
     private final CaseDocumentRepository caseDocumentRepository;
+    private final CaseLinkImportResultRepository caseLinkImportResultRepository;
+    private final CaseLinkImportRepository caseLinkImportRepository;
     private final CaseLinkedCaseRepository caseLinkedCaseRepository;
     private final CaseManagementRetentionRepository caseManagementRetentionRepository;
     private final CaseRepository caseRepository;

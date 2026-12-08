@@ -12,4 +12,6 @@ public interface CaseLinkImportResultRepository extends JpaRepository<CaseLinkIm
     long countByImportIdAndStatusId(Long importId, Integer statusId);
 
     List<CaseLinkImportResultEntity> findByImportIdAndStatusIdOrderByRowNumber(Long importId, Integer statusId);
+
+    Page<CaseLinkImportResultEntity> findByImportIdAndStatusId(Long importId, Integer statusId, Pageable pageable);
 }

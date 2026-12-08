@@ -33,7 +33,7 @@ paths:
           content:
             application/json+problem:
               schema:
-                $ref: './problem.yaml' 
+                $ref: './problem.yaml'
         '400':
           description: Bad Request - Invalid XML Document
           content:
@@ -99,7 +99,7 @@ paths:
           content:
             application/json+problem:
               schema:
-                $ref: './problem.yaml' 
+                $ref: './problem.yaml'
         '400':
           description: Provided courthouse does not exist.
           content:
@@ -331,10 +331,9 @@ components:
           description: ""
         sitting_at:
           type: string
-          maxLength: 8
-          pattern: '^(([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9])?$'
+          format: time
           example: "11:00:00"
-          description: Local court time in HH:mm:ss format, or empty when unknown.
+          description: ""
         sitting_priority:
           type: string
           example: "T"
@@ -471,7 +470,7 @@ components:
         - "ADD_DAILYLIST_101"
         - "ADD_DAILYLIST_102"
         - "ADD_DAILYLIST_103"
-      x-enum-varnames: [DAILYLIST_COURT_HOUSE_NOT_FOUND, DAILYLIST_DOCUMENT_CANT_BE_PARSED, DAILYLIST_PROCESSOR_NOT_FOUND]
+      x-enum-varnames: [ DAILYLIST_COURT_HOUSE_NOT_FOUND, DAILYLIST_DOCUMENT_CANT_BE_PARSED, DAILYLIST_PROCESSOR_NOT_FOUND ]
 
     DailyListErrorCode:
       type: string
