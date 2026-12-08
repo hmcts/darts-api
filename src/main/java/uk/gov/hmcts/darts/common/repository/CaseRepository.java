@@ -108,45 +108,43 @@ public interface CaseRepository
                                                                          OffsetDateTime caseDocumentCreatedAfterTimestamp,
                                                                          Limit limit);
 
-    @Query("""
-        SELECT DISTINCT cc.id
-        FROM CourtCaseEntity cc
-        WHERE cc.closed = true
+    @Query(value = """
+        WITH linked_cases AS (
+            SELECT direct_link.cas_id
+            FROM darts.case_transcription_ae direct_link
+            WHERE direct_link.tra_id = :transcriptionId
+
+            UNION
+
+            SELECT hearing.cas_id
+            FROM darts.hearing_transcription_ae hearing_link
+            JOIN darts.hearing hearing ON hearing.hea_id = hearing_link.hea_id
+            WHERE hearing_link.tra_id = :transcriptionId
+
+            UNION
+
+            SELECT linked_case.cas_id
+            FROM darts.transcription_linked_case linked_case
+            WHERE linked_case.tra_id = :transcriptionId
+            AND linked_case.cas_id IS NOT NULL
+        )
+        SELECT court_case.cas_id
+        FROM linked_cases
+        JOIN darts.court_case court_case ON court_case.cas_id = linked_cases.cas_id
+        WHERE court_case.case_closed = true
         AND EXISTS (
-            SELECT caseRetention.id
-            FROM CaseRetentionEntity caseRetention
-            WHERE caseRetention.courtCase.id = cc.id
-            AND caseRetention.retainUntilAppliedOn IS NOT NULL
+            SELECT 1
+            FROM darts.case_retention applied_retention
+            WHERE applied_retention.cas_id = court_case.cas_id
+            AND applied_retention.retain_until_applied_on_ts IS NOT NULL
         )
         AND NOT EXISTS (
-            SELECT pendingRetention.id
-            FROM CaseRetentionEntity pendingRetention
-            WHERE pendingRetention.courtCase.id = cc.id
-            AND pendingRetention.currentState = 'PENDING'
+            SELECT 1
+            FROM darts.case_retention pending_retention
+            WHERE pending_retention.cas_id = court_case.cas_id
+            AND pending_retention.current_state = 'PENDING'
         )
-        AND (
-            EXISTS (
-                SELECT directCourtCase.id
-                FROM TranscriptionEntity transcription
-                JOIN transcription.courtCases directCourtCase
-                WHERE transcription.id = :transcriptionId
-                AND directCourtCase.id = cc.id
-            )
-            OR EXISTS (
-                SELECT hearing.id
-                FROM TranscriptionEntity transcription
-                JOIN transcription.hearings hearing
-                WHERE transcription.id = :transcriptionId
-                AND hearing.courtCase.id = cc.id
-            )
-            OR EXISTS (
-                SELECT linkedCase.id
-                FROM TranscriptionLinkedCaseEntity linkedCase
-                WHERE linkedCase.transcription.id = :transcriptionId
-                AND linkedCase.courtCase.id = cc.id
-            )
-        )
-        """)
+        """, nativeQuery = true)
     List<Integer> findCaseIdsLinkedToTranscription(Long transcriptionId);
 
     @Query("""
