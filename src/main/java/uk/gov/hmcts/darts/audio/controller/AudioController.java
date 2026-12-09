@@ -97,7 +97,8 @@ public class AudioController implements AudioApi {
 
     @Override
     @SecurityRequirement(name = SECURITY_SCHEMES_BEARER_AUTH)
-    @Authorisation(contextId = ANY_ENTITY_ID, globalAccessSecurityRoles = {MID_TIER})
+    @Authorisation(contextId = ANY_ENTITY_ID,
+        globalAccessSecurityRoles = {MID_TIER})
     public ResponseEntity<Void> addAudioMetaData(
         @Parameter(name = "AddAudioMetadataRequestWithStorageGUID", description = "") @Valid @RequestBody(required = false)
         AddAudioMetadataRequestWithStorageGUID metadata) {

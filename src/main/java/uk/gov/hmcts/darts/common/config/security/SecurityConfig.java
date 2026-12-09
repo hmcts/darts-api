@@ -11,7 +11,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
-import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -62,7 +61,6 @@ public class SecurityConfig {
     private final InternalAuthProviderConfigurationProperties internalAuthProviderConfigurationProperties;
     private final UserIdentity userIdentity;
     private final JwtDecoder jwtDecoder;
-    private final Environment environment;
     private static final String TOKEN_BEARER_PREFIX = "Bearer";
 
     private final Map<String, NimbusJwtDecoder> decoderMap = new HashMap<>();
@@ -99,12 +97,6 @@ public class SecurityConfig {
     @Bean
     @SuppressWarnings({"PMD.SignatureDeclareThrowsException", "squid:S4502"})
     public SecurityFilterChain filterChain(HttpSecurity http, ObjectMapper mapper) throws Exception {
-        if (environment.matchesProfiles("local")) {
-            applyCommonConfig(http)
-                    .authorizeHttpRequests().anyRequest().permitAll();
-            return http.build();
-        }
-
         applyCommonConfig(http)
             .addFilterBefore(new AuthorisationTokenExistenceFilter(), OAuth2LoginAuthenticationFilter.class)
             .addFilterAfter(new InactiveUserAuthorisationCheck(mapper), OAuth2LoginAuthenticationFilter.class)
