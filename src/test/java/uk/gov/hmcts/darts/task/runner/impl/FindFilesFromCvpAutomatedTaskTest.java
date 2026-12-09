@@ -91,7 +91,7 @@ class FindFilesFromCvpAutomatedTaskTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"test-storage-one", "test-storage-two"})
-    void runTask_delegatesWithBatchSize_whenStorageAccNameConfigured(String storageAccount) {
+    void runTask_passesSpecifiedStorageAccount_whenStorageAccountConfigured(String storageAccount) {
         config.setStorageAccountName(storageAccount);
 
         task.runTask();
@@ -101,7 +101,7 @@ class FindFilesFromCvpAutomatedTaskTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"cvpContainerOne", "cvpContainerTwo"})
-    void runTask_delegatesWithBatchSize_whenContainerNameConfigured(String containerName) {
+    void runTask_passesSpecifiedContainerName_whenContainerNameConfigured(String containerName) {
         config.setContainerName(containerName);
 
         task.runTask();
@@ -111,7 +111,7 @@ class FindFilesFromCvpAutomatedTaskTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"find-files-from-cvp-one", "find-files-from-cvp-two"})
-    void runTask_delegatesWithBatchSize_whenJobNameConfigured(String jobName) {
+    void runTask_passesSpecifiedJobName_whenJobNameConfigured(String jobName) {
         config.setJobName(jobName);
 
         task.runTask();
@@ -121,7 +121,7 @@ class FindFilesFromCvpAutomatedTaskTest {
 
     @ParameterizedTest
     @ValueSource(ints = {100, 1000})
-    void runTask_delegatesWithBatchSize_whenBatchSizeConfigured(int batchSize) {
+    void runTask_passesSpecifiedBatchSize_whenBatchSizeConfigured(int batchSize) {
         taskDetails.setBatchSize(batchSize);
 
         task.runTask();
