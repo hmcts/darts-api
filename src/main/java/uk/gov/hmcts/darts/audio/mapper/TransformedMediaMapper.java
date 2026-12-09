@@ -18,6 +18,11 @@ public interface TransformedMediaMapper {
 
     List<TransformedMediaDetails> mapToTransformedMediaDetails(List<TransformedMediaDetailsDto> transformedMediaDetailsDto);
 
+    @ValueMapping(source = "M4A", target = "M4_A")
+    uk.gov.hmcts.darts.audiorequests.model.AudioRequestOutputFormat map(
+        uk.gov.hmcts.darts.audio.enums.AudioRequestOutputFormat outputFormat
+    );
+
     @Mappings({
         @Mapping(source = "outputFilename", target = "fileName"),
         @Mapping(source = "outputFormat.extension", target = "fileFormat"),

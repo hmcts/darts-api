@@ -14,6 +14,11 @@ public interface TransformedMediaDetailsMapper {
 
     List<TransformedMediaDetails> mapToTransformedMediaDetails(List<TransformedMediaDetailsDto> transformedMediaDetailsDto);
 
+    @ValueMapping(source = "M4A", target = "M4_A")
+    uk.gov.hmcts.darts.audiorequests.model.AudioRequestOutputFormat map(
+        uk.gov.hmcts.darts.audio.enums.AudioRequestOutputFormat outputFormat
+    );
+
     @ValueMapping(source = "DELETED", target = MappingConstants.NULL)
     uk.gov.hmcts.darts.audiorequests.model.MediaRequestStatus map(MediaRequestStatus status);
 

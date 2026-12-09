@@ -85,9 +85,12 @@ public class TransformedMediaHelper {
     public TransformedMediaEntity createTransformedMediaEntity(MediaRequestEntity mediaRequest, String filename,
                                                                OffsetDateTime startTime, OffsetDateTime endTime,
                                                                Long fileSize) {
-        AudioRequestOutputFormat audioRequestOutputFormat = AudioRequestOutputFormat.MP3;
+        AudioRequestOutputFormat audioRequestOutputFormat;
         if (mediaRequest.getRequestType().equals(DOWNLOAD)) {
             audioRequestOutputFormat = AudioRequestOutputFormat.ZIP;
+        } else {
+            String filenameExtension = filename.substring(filename.lastIndexOf('.') + 1);
+            audioRequestOutputFormat = AudioRequestOutputFormat.fromExtension(filenameExtension);
         }
         TransformedMediaEntity entity = new TransformedMediaEntity();
         entity.setMediaRequest(mediaRequest);

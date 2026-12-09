@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.NotImplementedException;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -143,11 +144,6 @@ public class AudioTransformationServiceImpl implements AudioTransformationServic
             try {
                 log.info("Starting processing for audio request id: {}. Status: {}", requestId, mediaRequestEntity.getStatus());
 
-                AudioRequestOutputFormat audioRequestOutputFormat = AudioRequestOutputFormat.MP3;
-                if (mediaRequestEntity.getRequestType().equals(DOWNLOAD)) {
-                    audioRequestOutputFormat = AudioRequestOutputFormat.ZIP;
-                }
-
                 List<MediaEntity> mediaEntitiesForHearing = audioTransformationService.getMediaByHearingId(hearingEntity.getId());
 
                 if (mediaEntitiesForHearing.isEmpty()) {
@@ -194,6 +190,14 @@ public class AudioTransformationServiceImpl implements AudioTransformationServic
                     hearingEntity.getHearingDate().format(formatter)
                 );
                 for (AudioFileInfo generatedAudioFile : generatedAudioFiles) {
+                    String generatedFileName = generatedAudioFile.getPath().getFileName().toString();
+                    int extensionSeparatorIndex = generatedFileName.lastIndexOf('.');
+                    String generatedFileExtension = extensionSeparatorIndex < 0
+                        ? StringUtils.EMPTY
+                        : generatedFileName.substring(extensionSeparatorIndex + 1);
+                    AudioRequestOutputFormat audioRequestOutputFormat = mediaRequestEntity.getRequestType().equals(DOWNLOAD)
+                        ? AudioRequestOutputFormat.ZIP
+                        : AudioRequestOutputFormat.fromExtension(generatedFileExtension);
                     final String fileName = String.format(
                         "%s%d.%s",
                         fileNamePrefix,

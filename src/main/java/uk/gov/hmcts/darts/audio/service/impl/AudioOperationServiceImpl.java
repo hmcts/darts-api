@@ -198,6 +198,12 @@ public class AudioOperationServiceImpl implements AudioOperationService {
     @Override
     public AudioFileInfo reEncode(String workspaceDir, AudioFileInfo audioFileInfo)
         throws ExecutionException, InterruptedException, IOException {
+        return reEncode(workspaceDir, audioFileInfo, AudioConstants.AudioFileFormats.MP3);
+    }
+
+    @Override
+    public AudioFileInfo reEncode(String workspaceDir, AudioFileInfo audioFileInfo, AudioConstants.AudioFileFormats outputFileFormat)
+        throws ExecutionException, InterruptedException, IOException {
 
         Path basePath = Path.of(audioConfigurationProperties.getReEncodeWorkspace(), workspaceDir);
 
@@ -205,12 +211,15 @@ public class AudioOperationServiceImpl implements AudioOperationService {
             basePath,
             AudioOperationTypes.ENCODE,
             audioFileInfo.getChannel(),
-            AudioConstants.AudioFileFormats.MP3
+            outputFileFormat
         );
 
         CommandLine command = new CommandLine(audioConfigurationProperties.getFfmpegExecutable());
         command.addArgument("-i").addArgument(audioFileInfo.getPath().toString());
         command.addArgument("-b:a").addArgument("32k");
+        //if (outputFileFormat == AudioConstants.AudioFileFormats.MP3) {
+        //    command.addArgument("-write_xing").addArgument("0");
+        //}
         command.addArgument(outputPath.toString());
 
         Date encodeStartDate = new Date();

@@ -1,6 +1,7 @@
 package uk.gov.hmcts.darts.audio.service;
 
 import uk.gov.hmcts.darts.audio.model.AudioFileInfo;
+import uk.gov.hmcts.darts.audio.util.AudioConstants.AudioFileFormats;
 
 import java.io.IOException;
 import java.time.Duration;
@@ -22,6 +23,9 @@ public interface AudioOperationService {
         throws ExecutionException, InterruptedException, IOException;
 
     AudioFileInfo reEncode(String workspaceDir, AudioFileInfo audioFileInfo)
+        throws ExecutionException, InterruptedException, IOException;
+
+    AudioFileInfo reEncode(String workspaceDir, AudioFileInfo audioFileInfo, AudioFileFormats outputFileFormat)
         throws ExecutionException, InterruptedException, IOException;
 
 }

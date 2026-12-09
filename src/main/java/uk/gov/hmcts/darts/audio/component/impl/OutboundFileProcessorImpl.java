@@ -10,6 +10,7 @@ import uk.gov.hmcts.darts.audio.exception.AudioApiError;
 import uk.gov.hmcts.darts.audio.model.AudioFileInfo;
 import uk.gov.hmcts.darts.audio.model.ChannelAudio;
 import uk.gov.hmcts.darts.audio.service.AudioOperationService;
+import uk.gov.hmcts.darts.audio.util.AudioConstants.AudioFileFormats;
 import uk.gov.hmcts.darts.common.entity.MediaEntity;
 import uk.gov.hmcts.darts.common.exception.DartsApiException;
 
@@ -21,8 +22,10 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.stream.Collectors;
 
@@ -103,6 +106,8 @@ public class OutboundFileProcessorImpl implements OutboundFileProcessor {
 
         List<AudioFileInfo> concatenatedAndMergedAudioFileInfos = new ArrayList<>();
         if (isNotEmpty(audioFileInfos)) {
+            AudioFileFormats playbackOutputFormat = determinePlaybackOutputFormat(mediaEntityToDownloadLocation);
+
             // Used for logging only
             String audioFilenames = null;
             if (log.isDebugEnabled()) {
@@ -133,7 +138,7 @@ public class OutboundFileProcessorImpl implements OutboundFileProcessor {
                         mergedAudioStartTime.isAfter(mediaRequestStartTime) ? mergedAudioStartTime : mediaRequestStartTime,
                         mergedAudioEndTime.isBefore(mediaRequestEndTime) ? mergedAudioEndTime : mediaRequestEndTime
                     );
-                    concatenatedAndMergedAudioFileInfos.add(reEncode(trimmedAudio));
+                    concatenatedAndMergedAudioFileInfos.add(reEncode(trimmedAudio, playbackOutputFormat));
                 } else {
                     throw new DartsApiException(AudioApiError.FAILED_TO_PROCESS_AUDIO_REQUEST, "No media present to process.");
                 }
@@ -300,9 +305,46 @@ public class OutboundFileProcessorImpl implements OutboundFileProcessor {
         return processedAudios;
     }
 
-    private AudioFileInfo reEncode(AudioFileInfo audioFileInfo)
+    private AudioFileInfo reEncode(AudioFileInfo audioFileInfo, AudioFileFormats outputFileFormat)
         throws ExecutionException, InterruptedException, IOException {
-        return audioOperationService.reEncode(StringUtils.EMPTY, audioFileInfo);
+        if (outputFileFormat == AudioFileFormats.MP3) {
+            return audioOperationService.reEncode(StringUtils.EMPTY, audioFileInfo);
+        }
+        return audioOperationService.reEncode(StringUtils.EMPTY, audioFileInfo, outputFileFormat);
+    }
+
+    private AudioFileFormats determinePlaybackOutputFormat(Map<MediaEntity, Path> mediaEntityToDownloadLocation) {
+        if (mediaEntityToDownloadLocation == null || mediaEntityToDownloadLocation.isEmpty()) {
+            return AudioFileFormats.MP3;
+        }
+
+        Set<String> mediaFormats = mediaEntityToDownloadLocation.keySet().stream()
+            .map(this::getSourceFileFormat)
+            .collect(Collectors.toSet());
+
+        if (mediaFormats.size() != 1) {
+            return AudioFileFormats.MP3;
+        }
+
+        return switch (mediaFormats.iterator().next()) {
+            case "mp2", "mp3" -> AudioFileFormats.MP3;
+            case "mp4" -> AudioFileFormats.MP4;
+            case "m4a" -> AudioFileFormats.M4A;
+            default -> AudioFileFormats.MP3;
+        };
+    }
+
+    private String getSourceFileFormat(MediaEntity mediaEntity) {
+        String mediaFile = mediaEntity.getMediaFile();
+        if (mediaFile != null) {
+            int extensionSeparatorIndex = mediaFile.lastIndexOf('.');
+            if (extensionSeparatorIndex >= 0 && extensionSeparatorIndex < mediaFile.length() - 1) {
+                return mediaFile.substring(extensionSeparatorIndex + 1).trim().toLowerCase(Locale.ENGLISH);
+            }
+        }
+
+        String mediaFormat = mediaEntity.getMediaFormat();
+        return mediaFormat == null ? StringUtils.EMPTY : mediaFormat.trim().toLowerCase(Locale.ENGLISH);
     }
 
     @SuppressWarnings({"PMD.AvoidInstantiatingObjectsInLoops"})

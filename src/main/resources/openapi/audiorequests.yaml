@@ -832,6 +832,8 @@ components:
       type: string
       enum:
         - MP3
+        - MP4
+        - M4A
         - ZIP
 
     SearchTransformedMediaRequest:
