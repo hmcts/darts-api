@@ -12,9 +12,9 @@ plugins {
   id 'idea'
   id 'io.spring.dependency-management' version '1.1.7'
   id 'org.springframework.boot' version '3.5.16'
-  id 'org.owasp.dependencycheck' version '12.2.2'
+  id 'org.owasp.dependencycheck' version '13.0.0'
   id 'io.github.ben-manes.versions' version '0.67.0'
-  id 'org.sonarqube' version '6.3.1.5724'
+  id 'org.sonarqube' version '7.6.0.18749'
   id "io.freefair.lombok" version "8.14.4"
   id "org.openapi.generator" version "7.13.0"
   id "org.flywaydb.flyway" version "11.20.3"
@@ -296,6 +296,7 @@ def coverageExclusions = [
 
 jacocoTestReport {
   executionData(test, integration)
+  mustRunAfter test, integration
   reports {
     xml.required = true
     csv.required = false
@@ -339,14 +340,10 @@ tasks.jacocoTestCoverageVerification {
   }
 }
 
-project.tasks.named('sonarqube').configure { task ->
-  task.dependsOn jacocoTestReport
-}
-project.tasks.named('check').configure { task ->
-  task.finalizedBy integration
-}
+project.tasks['sonarqube'].dependsOn jacocoTestReport
+project.tasks['check'].dependsOn integration
 
-jacocoTestReport.dependsOn check
+// Reporting consumes existing execution data without rerunning failed tests in Jenkins.
 jacocoTestCoverageVerification.dependsOn jacocoTestReport
 
 sonarqube {
@@ -489,7 +486,7 @@ dependencies {
   implementation group: 'com.google.guava', name: 'guava', version: '33.7.2-jre'
 
   implementation 'org.mapstruct:mapstruct:1.6.3'
-  implementation group: 'org.apache.tika', name: 'tika-core', version: '3.4.0'
+  implementation group: 'org.apache.tika', name: 'tika-core', version: '4.2.0'
   implementation group: 'org.springframework.data', name: 'spring-data-envers', version: '3.5.13'
   implementation 'org.hibernate.orm:hibernate-ant:6.6.59.Final'
   implementation 'org.hibernate:hibernate-spatial:6.6.59.Final'
@@ -504,7 +501,7 @@ dependencies {
 
   // Added to resolve issue where the default Feign client will silently convert GET requests to POST if the request contains a body
   // Ref: https://github.com/spring-cloud/spring-cloud-openfeign/issues/832
-  implementation group: 'io.github.openfeign', name: 'feign-hc5', version: '13.18'
+  implementation group: 'io.github.openfeign', name: 'feign-hc5', version: '13.19'
 
   testImplementation 'org.testcontainers:postgresql:1.21.4'
   testImplementation 'com.h2database:h2:2.5.252'
