@@ -10,6 +10,7 @@ import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
 import uk.gov.hmcts.darts.common.config.ObjectMapperConfig;
 import uk.gov.hmcts.darts.common.entity.TranscriptionUrgencyEntity;
+import uk.gov.hmcts.darts.common.repository.ExternalObjectDirectoryRepository;
 import uk.gov.hmcts.darts.common.repository.HearingReportingRestrictionsRepository;
 import uk.gov.hmcts.darts.common.util.CommonTestDataUtil;
 import uk.gov.hmcts.darts.transcriptions.mapper.TranscriptionResponseMapper;
@@ -25,12 +26,16 @@ class TranscriptionServiceGetTranscriptionUrgencyTest {
 
     @Mock
     private HearingReportingRestrictionsRepository hearingReportingRestrictionsRepository;
+    @Mock
+    private ExternalObjectDirectoryRepository externalObjectDirectoryRepository;
 
     private TranscriptionResponseMapper transcriptionResponseMapper;
 
     @BeforeEach
     void setUp() {
-        transcriptionResponseMapper = new TranscriptionResponseMapper(hearingReportingRestrictionsRepository);
+        transcriptionResponseMapper = new TranscriptionResponseMapper(
+            hearingReportingRestrictionsRepository, externalObjectDirectoryRepository
+        );
     }
 
     @Test

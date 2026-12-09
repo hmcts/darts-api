@@ -248,7 +248,6 @@ paths:
                 type: "TRANSCRIPTION_101"
                 title: "The requested transcription cannot be found"
                 status: 404
-
     patch:
       tags:
         - Transcription
@@ -444,6 +443,23 @@ paths:
                 type: "TRANSCRIPTION_101"
                 title: "The requested transcription cannot be found"
                 status: 404
+        '503':
+          description: ARM is down for maintenance
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: './problem.yaml'
+                  - type: object
+                    required:
+                      - type
+                    properties:
+                      type:
+                        $ref: './common.yaml#/components/schemas/ArmErrorCode'
+              example:
+                type: "ARM_DOWN_FOR_MAINTENTANCE_100"
+                title: "ARM is down for maintenance"
+                status: 503
     post:
       tags:
         - Transcription
@@ -1177,7 +1193,6 @@ components:
         approved_at:
           type: string
           format: date-time
-
     TranscriptionStatus:
       type: object
       properties:
@@ -1198,15 +1213,27 @@ components:
       properties:
         hearing_id:
           type: integer
+          format: int32
+          minimum: 1
+          maximum: 2147483647
           example: 1234
         case_id:
           type: integer
+          format: int32
+          minimum: 1
+          maximum: 2147483647
           example: 4567
         transcription_urgency_id:
           type: integer
+          format: int32
+          minimum: 1
+          maximum: 2147483647
           example: 2
         transcription_type_id:
           type: integer
+          format: int32
+          minimum: 1
+          maximum: 2147483647
           example: 3
         comment:
           type: string
@@ -1253,12 +1280,14 @@ components:
     UpdateTranscriptionsItem:
       type: object
       required:
-        - transcriptionId
+        - transcription_id
       properties:
         transcription_id:
           type: integer
-          example: "1001"
           format: int64
+          minimum: 1
+          maximum: 9223372036854775807
+          example: 1001
         hide_request_from_requestor:
           type: boolean
           example: true
@@ -1507,6 +1536,8 @@ components:
         - UPDATE_TRANSCRIPTIONS_PARTIAL_PROBLEM
     GetTranscriptionByIdResponse:
       type: object
+      required:
+        - is_archived
       properties:
         legacy_comments:
           type: array
@@ -1561,6 +1592,10 @@ components:
         transcript_file_name:
           type: string
           example: file001.docx
+        is_archived:
+          type: boolean
+          description: Whether the latest transcript document is stored only in ARM.
+          example: false
         hearing_date:
           type: string
           format: date
@@ -2038,4 +2073,4 @@ components:
         - "Invalid transcription id"
 
       x-enum-varnames: [ FAILED_TO_VALIDATE_TRANSCRIPTION_REQUEST, TRANSCRIPTION_NOT_FOUND,  BAD_REQUEST_TRANSCRIPTION_STATUS, BAD_REQUEST_WORKFLOW_COMMENT, BAD_REQUEST_TRANSCRIPTION_TYPE, TRANSCRIPTION_WORKFLOW_ACTION_INVALID, BAD_REQUEST_TRANSCRIPTION_URGENCY, DUPLICATE_TRANSCRIPTION, FAILED_TO_ATTACH_TRANSCRIPT, AUDIO_NOT_FOUND, FAILED_TO_UPDATE_TRANSCRIPTIONS, TRANSCRIPTION_DOCUMENT_NOT_FOUND,  TRANSCRIPTION_DOCUMENT_ALREADY_HIDDEN, TRANSCRIPTION_DOCUMENT_HIDE_ACTION_PAYLOAD_INCORRECT_USAGE, TRANSCRIPTION_DOCUMENT_SHOW_ACTION_PAYLOAD_INCORRECT_USAGE,
-                         TRANSCRIPTION_DOCUMENT_HIDE_ACTION_REASON_NOT_FOUND, TRANSCRIPTION_DOCUMENT_HIDE_ACTION_REASON_MARKED_FOR_DELETION, TRANSCRIPTION_DOCUMENT_DELETE_NOT_SUPPORTED, TRANSCRIPTION_DOCUMENT_DELETION_ALREADY_APPROVED, TRANSCRIPTION_DOCUMENT_DELETION_CAN_NOT_APPROVE_OWN_REQUEST, TOO_MANY_RESULTS, TRANSCRIPTION_DOCUMENT_MARKED_FOR_DELETION_REASON_NOT_FOUND,FAILED_TO_UPLOAD_TRANSCRIPT , BAD_REQUEST_TRANSCRIPTION_ID ]
+                         TRANSCRIPTION_DOCUMENT_HIDE_ACTION_REASON_NOT_FOUND, TRANSCRIPTION_DOCUMENT_HIDE_ACTION_REASON_MARKED_FOR_DELETION, TRANSCRIPTION_DOCUMENT_DELETE_NOT_SUPPORTED, TRANSCRIPTION_DOCUMENT_DELETION_ALREADY_APPROVED, TRANSCRIPTION_DOCUMENT_DELETION_CAN_NOT_APPROVE_OWN_REQUEST, TOO_MANY_RESULTS, TRANSCRIPTION_DOCUMENT_MARKED_FOR_DELETION_REASON_NOT_FOUND, FAILED_TO_UPLOAD_TRANSCRIPT, BAD_REQUEST_TRANSCRIPTION_ID ]
