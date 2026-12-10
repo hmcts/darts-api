@@ -44,10 +44,11 @@ class FindFilesFromCarAutomatedTaskTest {
 
     private FindFilesFromCarAutomatedTask task;
     private AutomatedTaskEntity taskDetails;
+    private FindFilesFromCarAutomatedTaskConfig config;
 
     @BeforeEach
     void setUp() {
-        FindFilesFromCarAutomatedTaskConfig config = new FindFilesFromCarAutomatedTaskConfig();
+        config = new FindFilesFromCarAutomatedTaskConfig();
         AbstractAutomatedTaskConfig.Lock lock = new AbstractAutomatedTaskConfig.Lock();
         lock.setAtLeastFor(Duration.ofMinutes(1));
         lock.setAtMostFor(Duration.ofMinutes(9));
@@ -89,8 +90,38 @@ class FindFilesFromCarAutomatedTaskTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"test-storage-one", "test-storage-two"})
+    void runTask_passesSpecifiedStorageAccount_whenStorageAccountConfigured(String storageAccount) {
+        config.setStorageAccountName(storageAccount);
+
+        task.runTask();
+
+        verify(service).findFiles(storageAccount, "car", "find-files-from-car", 1000);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"carContainerOne", "carContainerTwo"})
+    void runTask_passesSpecifiedContainerName_whenContainerNameConfigured(String containerName) {
+        config.setContainerName(containerName);
+
+        task.runTask();
+
+        verify(service).findFiles("test-storage", containerName, "find-files-from-car", 1000);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"find-files-from-car-one", "find-files-from-car-two"})
+    void runTask_passesSpecifiedJobName_whenJobNameConfigured(String jobName) {
+        config.setJobName(jobName);
+
+        task.runTask();
+
+        verify(service).findFiles("test-storage", "car", jobName, 1000);
+    }
+
+    @ParameterizedTest
     @ValueSource(ints = {100, 1000})
-    void runTask_delegatesWithBatchSize_configuredBatchSize(int batchSize) {
+    void runTask_passesSpecifiedBatchSize_whenBatchSizeConfigured(int batchSize) {
         taskDetails.setBatchSize(batchSize);
 
         task.runTask();
