@@ -44,10 +44,11 @@ class FindFilesFromCvpAutomatedTaskTest {
 
     private FindFilesFromCvpAutomatedTask task;
     private AutomatedTaskEntity taskDetails;
+    private FindFilesFromCvpAutomatedTaskConfig config;
 
     @BeforeEach
     void setUp() {
-        FindFilesFromCvpAutomatedTaskConfig config = new FindFilesFromCvpAutomatedTaskConfig();
+        config = new FindFilesFromCvpAutomatedTaskConfig();
         AbstractAutomatedTaskConfig.Lock lock = new AbstractAutomatedTaskConfig.Lock();
         lock.setAtLeastFor(Duration.ofMinutes(1));
         lock.setAtMostFor(Duration.ofMinutes(9));
@@ -89,8 +90,38 @@ class FindFilesFromCvpAutomatedTaskTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"test-storage-one", "test-storage-two"})
+    void runTask_passesSpecifiedStorageAccount_whenStorageAccountConfigured(String storageAccount) {
+        config.setStorageAccountName(storageAccount);
+
+        task.runTask();
+
+        verify(service).findFiles(storageAccount, "cvp", "find-files-from-cvp", 1000);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"cvpContainerOne", "cvpContainerTwo"})
+    void runTask_passesSpecifiedContainerName_whenContainerNameConfigured(String containerName) {
+        config.setContainerName(containerName);
+
+        task.runTask();
+
+        verify(service).findFiles("test-storage", containerName, "find-files-from-cvp", 1000);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"find-files-from-cvp-one", "find-files-from-cvp-two"})
+    void runTask_passesSpecifiedJobName_whenJobNameConfigured(String jobName) {
+        config.setJobName(jobName);
+
+        task.runTask();
+
+        verify(service).findFiles("test-storage", "cvp", jobName, 1000);
+    }
+
+    @ParameterizedTest
     @ValueSource(ints = {100, 1000})
-    void runTask_delegatesWithBatchSize_whenBatchSizeConfigured(int batchSize) {
+    void runTask_passesSpecifiedBatchSize_whenBatchSizeConfigured(int batchSize) {
         taskDetails.setBatchSize(batchSize);
 
         task.runTask();
