@@ -9,7 +9,7 @@ properties([
         booleanParam(name: 'FAIL_FAST', defaultValue: false, description: 'Should tests fail fast'),
     ])
 ])
-@Library("Infrastructure@2.17.1") _
+@Library("Infrastructure@2.18.0") _
 
 def type = "java"
 def product = "darts"
