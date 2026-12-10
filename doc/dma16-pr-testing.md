@@ -34,7 +34,8 @@ Internal tasks reuse AZURE_STORAGE_CONNECTION_STRING unless the existing
 AUDIO_SPIKE_CONNECTION_STRING override is supplied. Container overrides remain
 AUDIO_SPIKE_CVP_CONTAINER and AUDIO_SPIKE_CAR_CONTAINER.
 
-External CVP retains AUDIO_SPIKE_CVP_ACCOUNT_URL (sandbox URL by default),
+External CVP retains AUDIO_SPIKE_CVP_ACCOUNT_URL (sandbox URL by default; the PR Dev
+deployment overrides it to https://cvprecordingsstgsa.blob.core.windows.net),
 AUDIO_SPIKE_CVP_SOURCE_CONTAINER (crime-recordings) and AUDIO_SPIKE_CVP_PREFIX (2026/).
 It uses DefaultAzureCredential, not a source account key or connection-string fallback.
 Confirm the approved pod identity, container read permissions, federation and network
