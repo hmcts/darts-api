@@ -32,16 +32,16 @@ public class InboundAudioFailureCorrectionServiceImpl implements InboundAudioFai
 
     @Override
     public void correctAudioFailure(int batchSize) {
-        log.info("Correcting inbound audio files with failure using batch size {}", batchSize);
+        log.info("Correcting failed unstructured EODs for inbound audio using batch size {}", batchSize);
 
         List<ExternalObjectDirectoryEntity> failedEods = externalObjectDirectoryRepository.findFailedAudiosWithMaxAttempts(
-            EodHelper.inboundLocation(),
+            EodHelper.unstructuredLocation(),
             EodHelper.failureStatus(),
             MAX_ATTEMPTS,
             Limit.of(batchSize)
         );
 
-        log.info("Total number of inbound audio files with failure {} out of a batch size {}", failedEods.size(), batchSize);
+        log.info("Total number of failed unstructured EODs {} out of a batch size {}", failedEods.size(), batchSize);
 
         var userAccount = userIdentity.getUserAccount();
 
