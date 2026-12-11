@@ -209,6 +209,7 @@ class FindFilesFromCvpOrCarServiceImplTest {
             .isInstanceOf(IllegalArgumentException.class).hasMessage("Storage account name must be configured");
         verifyNoInteractions(repository);
     }
+
     @Test
     void findFiles_shouldThrowIllegalArgumentException_whenContainerIsNull() {
         FindFilesFromCvpOrCarServiceImpl service = new FindFilesFromCvpOrCarServiceImpl(repository, clock);
