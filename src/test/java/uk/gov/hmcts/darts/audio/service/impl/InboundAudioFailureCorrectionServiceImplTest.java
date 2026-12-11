@@ -40,6 +40,8 @@ class InboundAudioFailureCorrectionServiceImplTest {
     private static final int BATCH_SIZE = 25;
     private static final int USER_ID = 987;
 
+    private ExternalLocationTypeEntity unstructuredLocation;
+
     @Mock
     private ExternalObjectDirectoryRepository externalObjectDirectoryRepository;
     @Mock
@@ -56,15 +58,15 @@ class InboundAudioFailureCorrectionServiceImplTest {
 
     @BeforeEach
     void beforeEach() {
-        ExternalLocationTypeEntity inboundLocation = new ExternalLocationTypeEntity();
-        inboundLocation.setId(ExternalLocationTypeEnum.INBOUND.getId());
-        inboundLocation.setDescription(ExternalLocationTypeEnum.INBOUND.name());
+        unstructuredLocation = new ExternalLocationTypeEntity();
+        unstructuredLocation.setId(ExternalLocationTypeEnum.UNSTRUCTURED.getId());
+        unstructuredLocation.setDescription(ExternalLocationTypeEnum.UNSTRUCTURED.name());
 
         ObjectRecordStatusEntity failureStatus = new ObjectRecordStatusEntity();
         failureStatus.setId(ObjectRecordStatusEnum.FAILURE.getId());
         failureStatus.setDescription(ObjectRecordStatusEnum.FAILURE.name());
 
-        ReflectionTestUtils.setField(EodHelper.class, "inboundLocation", inboundLocation);
+        ReflectionTestUtils.setField(EodHelper.class, "unstructuredLocation", unstructuredLocation);
         ReflectionTestUtils.setField(EodHelper.class, "failureStatus", failureStatus);
 
         UserAccountEntity userAccount = new UserAccountEntity();
@@ -75,7 +77,7 @@ class InboundAudioFailureCorrectionServiceImplTest {
     @Test
     void correctAudioFailure_restoresBlobVersionAndUpdatesEodStatus_whenFailedEodHasExternalLocation() {
         ExternalObjectDirectoryEntity failedEod = createExternalObjectDirectory(123L, "audio-blob-id");
-        when(externalObjectDirectoryRepository.findFailedAudiosWithMaxAttempts(any(ExternalLocationTypeEntity.class),
+        when(externalObjectDirectoryRepository.findFailedAudiosWithMaxAttempts(eq(unstructuredLocation),
                                                                                any(ObjectRecordStatusEntity.class),
                                                                                eq(InboundAudioFailureCorrectionServiceImpl.MAX_ATTEMPTS),
                                                                                eq(Limit.of(BATCH_SIZE))))
@@ -85,6 +87,8 @@ class InboundAudioFailureCorrectionServiceImplTest {
         service.correctAudioFailure(BATCH_SIZE);
 
         verify(userIdentity).getUserAccount();
+        verify(externalObjectDirectoryRepository).findFailedAudiosWithMaxAttempts(
+            unstructuredLocation, EodHelper.failureStatus(), InboundAudioFailureCorrectionServiceImpl.MAX_ATTEMPTS, Limit.of(BATCH_SIZE));
         verify(dataManagementService).restoreBlobVersion(INBOUND_CONTAINER_NAME, "audio-blob-id");
         verify(inboundAudioFailureCorrectionUpdateService).markEodAsStored(123L, USER_ID);
     }
