@@ -265,6 +265,46 @@ class CaseServiceAdvancedSearchIntTest extends IntegrationBase {
     }
 
     @Test
+    void advancedSearch_shouldExcludeLinkedCaseWithoutHearings_whenUserIsNotAdmin() {
+        CourtCaseEntity searchableCase = getCourtCase("LinkedCase02", "CARDIFF");
+        CourtCaseEntity linkedCaseWithoutHearings = createCaseWithoutHearings("LinkedCaseWithoutHearings");
+        dartsDatabase.save(createLinkedCase(searchableCase, linkedCaseWithoutHearings));
+
+        GetCasesSearchRequest request = GetCasesSearchRequest.builder()
+            .caseNumber("LinkedCase02")
+            .build();
+
+        setupUserAccountSecurityGroup(APPROVER, linkedCasesCourthouse);
+
+        List<AdvancedSearchResult> resultList = service.advancedSearch(request);
+
+        assertThat(resultList).hasSize(1);
+        assertThat(resultList.getFirst().getLinkedCases())
+            .extracting(linkedCase -> linkedCase.getCaseNumber())
+            .containsExactly("LinkedCase01");
+    }
+
+    @Test
+    void advancedSearch_shouldReturnLinkedCaseWithoutHearings_whenUserIsAdmin() {
+        CourtCaseEntity searchableCase = getCourtCase("LinkedCase02", "CARDIFF");
+        CourtCaseEntity linkedCaseWithoutHearings = createCaseWithoutHearings("LinkedCaseWithoutHearings");
+        dartsDatabase.save(createLinkedCase(searchableCase, linkedCaseWithoutHearings));
+
+        GetCasesSearchRequest request = GetCasesSearchRequest.builder()
+            .caseNumber("LinkedCase02")
+            .build();
+
+        setupUserAccountSecurityGroup(SecurityRoleEnum.SUPER_ADMIN, linkedCasesCourthouse);
+
+        List<AdvancedSearchResult> resultList = service.advancedSearch(request);
+
+        assertThat(resultList).hasSize(1);
+        assertThat(resultList.getFirst().getLinkedCases())
+            .extracting(linkedCase -> linkedCase.getCaseNumber())
+            .containsExactlyInAnyOrder("LinkedCase01", "LinkedCaseWithoutHearings");
+    }
+
+    @Test
     void advancedSearch_shouldReturnLinkedCases_whenMultipleCasesLinkedToDifferentCases() {
         GetCasesSearchRequest request = GetCasesSearchRequest.builder()
             .dateFrom(LocalDate.of(2024, 1, 1))
@@ -607,6 +647,10 @@ class CaseServiceAdvancedSearchIntTest extends IntegrationBase {
         linkedCase.setCreatedById(0);
         linkedCase.setLastModifiedById(0);
         return linkedCase;
+    }
+
+    private CourtCaseEntity createCaseWithoutHearings(String caseNumber) {
+        return dartsDatabase.createCase("CARDIFF", caseNumber);
     }
 
     private AdvancedSearchResult getResultByCaseNumber(List<AdvancedSearchResult> resultList, String caseNumber) {
