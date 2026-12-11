@@ -1172,7 +1172,7 @@ class ExternalObjectDirectoryRepositoryIntTest extends PostgresIntegrationBase {
         // set up the test data
         int numberOfObjectDirectory = 10;
         var externalObjectDirectoryEntities = externalObjectDirectoryStub.generateWithStatusAndMediaLocation(
-            ExternalLocationTypeEnum.INBOUND, ObjectRecordStatusEnum.FAILURE, numberOfObjectDirectory, Optional.empty());
+            ExternalLocationTypeEnum.UNSTRUCTURED, ObjectRecordStatusEnum.FAILURE, numberOfObjectDirectory, Optional.empty());
         assertEquals(numberOfObjectDirectory, externalObjectDirectoryEntities.size());
 
         externalObjectDirectoryEntities.getFirst().setTransferAttempts(4);
@@ -1180,7 +1180,7 @@ class ExternalObjectDirectoryRepositoryIntTest extends PostgresIntegrationBase {
         dartsPersistence.saveAll(externalObjectDirectoryEntities);
 
         List<ExternalObjectDirectoryEntity> failedAudiosWithMaxAttempts = externalObjectDirectoryRepository.findFailedAudiosWithMaxAttempts(
-            EodHelper.inboundLocation(),
+            EodHelper.unstructuredLocation(),
             EodHelper.failureStatus(),
             3,
             Limit.of(numberOfObjectDirectory)
@@ -1188,7 +1188,7 @@ class ExternalObjectDirectoryRepositoryIntTest extends PostgresIntegrationBase {
 
         assertEquals(2, failedAudiosWithMaxAttempts.size());
         for (var eod : failedAudiosWithMaxAttempts) {
-            assertEquals(EodHelper.inboundLocation().getId(), eod.getExternalLocationType().getId());
+            assertEquals(EodHelper.unstructuredLocation().getId(), eod.getExternalLocationType().getId());
             assertEquals(EodHelper.failureStatus().getId(), eod.getStatus().getId());
             assertTrue(eod.getTransferAttempts() >= 3);
         }
