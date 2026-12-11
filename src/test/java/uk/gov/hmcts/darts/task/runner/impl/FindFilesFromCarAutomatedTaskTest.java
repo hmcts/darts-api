@@ -66,7 +66,7 @@ class FindFilesFromCarAutomatedTaskTest {
     }
 
     @Test
-    void runTask_requestsLockedExecution_enabledTask() {
+    void runTask_shouldRequestLockedExecution_whenTaskEnabled() {
         doNothing().when(task).preRunTask();
         taskDetails.setTaskEnabled(true);
         when(lockService.getLockingTaskExecutor()).thenReturn(lockingTaskExecutor);
@@ -78,7 +78,7 @@ class FindFilesFromCarAutomatedTaskTest {
     }
 
     @Test
-    void runTask_doesNotRequestExecution_disabledTask() {
+    void runTask_shouldNotRequestExecution_whenTaskDisabled() {
         doNothing().when(task).preRunTask();
         taskDetails.setTaskEnabled(false);
         when(lockService.getLockAtMostFor()).thenReturn(Duration.ofMinutes(9));
@@ -91,7 +91,7 @@ class FindFilesFromCarAutomatedTaskTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"test-storage-one", "test-storage-two"})
-    void runTask_passesSpecifiedStorageAccount_whenStorageAccountConfigured(String storageAccount) {
+    void runTask_shouldPassSpecifiedStorageAccount_whenStorageAccountConfigured(String storageAccount) {
         config.setStorageAccountName(storageAccount);
 
         task.runTask();
@@ -101,7 +101,7 @@ class FindFilesFromCarAutomatedTaskTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"carContainerOne", "carContainerTwo"})
-    void runTask_passesSpecifiedContainerName_whenContainerNameConfigured(String containerName) {
+    void runTask_shouldPassSpecifiedContainerName_whenContainerNameConfigured(String containerName) {
         config.setContainerName(containerName);
 
         task.runTask();
@@ -111,7 +111,7 @@ class FindFilesFromCarAutomatedTaskTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"find-files-from-car-one", "find-files-from-car-two"})
-    void runTask_passesSpecifiedJobName_whenJobNameConfigured(String jobName) {
+    void runTask_shouldPassSpecifiedJobName_whenJobNameConfigured(String jobName) {
         config.setJobName(jobName);
 
         task.runTask();
@@ -121,7 +121,7 @@ class FindFilesFromCarAutomatedTaskTest {
 
     @ParameterizedTest
     @ValueSource(ints = {100, 1000})
-    void runTask_passesSpecifiedBatchSize_whenBatchSizeConfigured(int batchSize) {
+    void runTask_shouldPassSpecifiedBatchSize_whenBatchSizeConfigured(int batchSize) {
         taskDetails.setBatchSize(batchSize);
 
         task.runTask();

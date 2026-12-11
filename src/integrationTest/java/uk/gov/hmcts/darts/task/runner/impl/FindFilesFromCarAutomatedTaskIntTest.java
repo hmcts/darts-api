@@ -85,7 +85,7 @@ class FindFilesFromCarAutomatedTaskIntTest extends PostgresIntegrationBase {
 
     @Test
     @Transactional
-    void findByTaskName_returnsDisabledTask_whenFindFilesTaskExistsAndDisabled() {
+    void findByTaskName_shouldReturnDisabledTask_whenFindFilesTaskExistsAndDisabled() {
         AutomatedTaskEntity taskDetails =
             automatedTaskRepository.findByTaskName("FindFilesFromCAR").orElseThrow();
 
@@ -98,7 +98,7 @@ class FindFilesFromCarAutomatedTaskIntTest extends PostgresIntegrationBase {
 
     @Test
     @Transactional
-    void findByTaskName_returnsEnabledTask_whenFindFilesTaskExistsAndEnabled() {
+    void findByTaskName_shouldReturnEnabledTask_whenFindFilesTaskExistsAndEnabled() {
         AutomatedTaskEntity taskDetails =
             automatedTaskRepository.findByTaskName("FindFilesFromCAR").orElseThrow();
 
@@ -116,7 +116,7 @@ class FindFilesFromCarAutomatedTaskIntTest extends PostgresIntegrationBase {
         "2026-11-07T00:00:01, 2026-11-07T00:10:00"
     })
     @Transactional
-    void findByTaskName_returnsTenMinuteSchedule_whenFindFilesTaskExists(
+    void findByTaskName_shouldReturnTenMinuteSchedule_whenFindFilesTaskExists(
         LocalDateTime currentTime, LocalDateTime expectedNextRun
     ) {
         AutomatedTaskEntity taskDetails =
@@ -129,7 +129,7 @@ class FindFilesFromCarAutomatedTaskIntTest extends PostgresIntegrationBase {
 
     @Test
     @Transactional
-    void findFirstByEmailAddressIgnoreCase_returnsUser_whenUsingConfiguredSystemUser() {
+    void findFirstByEmailAddressIgnoreCase_shouldReturnUser_whenConfiguredSystemUser() {
         assertThat(userAccountRepository.findFirstByEmailAddressIgnoreCase(config.getSystemUserEmail()))
             .isPresent();
     }
@@ -213,7 +213,7 @@ class FindFilesFromCarAutomatedTaskIntTest extends PostgresIntegrationBase {
     }
 
     @Test
-    void run_keepLastSuccessfulTimestamp_emptyContainer() {
+    void run_shouldKeepLastSuccessfulTimestamp_whenEmptyContainer() {
         savePreviousSuccessfulRun();
         config.setContainerName("");
         enableTaskAndSetUpForExecution();
@@ -226,7 +226,7 @@ class FindFilesFromCarAutomatedTaskIntTest extends PostgresIntegrationBase {
     }
 
     @Test
-    void run_keepLastSuccessfulTimestamp_emptyStorageAccount() {
+    void run_shouldKeepLastSuccessfulTimestamp_whenEmptyStorageAccount() {
         savePreviousSuccessfulRun();
         config.setStorageAccountName("");
         enableTaskAndSetUpForExecution();
