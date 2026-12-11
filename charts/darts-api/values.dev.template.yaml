@@ -140,6 +140,8 @@ java:
     ARM_API_VERSION: v5_2
     CVP_CONTAINER_NAME: crime-recordings
     CVP_STORAGE_ACCOUNT_NAME: cvprecordingssboxsa
+    CAR_CONTAINER_NAME: crime-car-recordings
+    CAR_STORAGE_ACCOUNT_NAME: cvprecordingssboxsa
   secrets:
     DARTS_API_DB_PASSWORD:
       secretRef: "postgres"
