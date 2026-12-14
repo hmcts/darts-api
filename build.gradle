@@ -225,7 +225,7 @@ tasks.register('functional', Test) {
 tasks.register('integration', Test) {
   description = "Runs integration tests"
   group = "Verification"
-  maxParallelForks = 2
+  maxParallelForks = 4
   testClassesDirs = sourceSets.integrationTest.output.classesDirs
   classpath = sourceSets.integrationTest.runtimeClasspath
 }

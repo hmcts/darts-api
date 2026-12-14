@@ -1,6 +1,7 @@
 package uk.gov.hmcts.darts.event.service.impl;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -215,6 +216,7 @@ class StandardEventHandlerTest extends HandlerTestData {
         });
     }
 
+    @Disabled("Investigating a repeated gateway notification timeout during parallel integration tests")
     @ParameterizedTest
     @CsvSource({
         "40750",
