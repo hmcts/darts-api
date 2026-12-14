@@ -8,53 +8,48 @@ def call(String environment, String portalUrl, String apiUrl) {
     return
   }
   def githubApi = new GithubAPI(this)
-  boolean selectTicketBranch = githubApi.checkForLabel(env.BRANCH_NAME, 'pw_e2e_branch')
-  if (!selectTicketBranch && !githubApi.checkForLabel(env.BRANCH_NAME, 'pw_e2e')) {
+  boolean selectSourceBranch = githubApi.checkForLabel(env.BRANCH_NAME, 'pw_e2e_branch')
+  if (!selectSourceBranch && !githubApi.checkForLabel(env.BRANCH_NAME, 'pw_e2e')) {
     echo 'No Playwright E2E label: skipping checkout and tests'
     return
   }
-  if (!(env.CHANGE_ID ==~ /[1-9][0-9]*/)) {
+  String pullRequest = env.CHANGE_ID
+  if (!pullRequest || pullRequest.startsWith('0') || !pullRequest.every { '0123456789'.contains(it.toString()) }) {
     error('Playwright data setup requires an API pull request number')
   }
   String expectedPortal = "https://darts-portal-api-pr-${env.CHANGE_ID}.dev.platform.hmcts.net"
   String expectedApi = "https://darts-api-pr-${env.CHANGE_ID}.dev.platform.hmcts.net"
-  if (portalUrl != expectedPortal || apiUrl?.replaceFirst('/$', '') != expectedApi) {
+  String normalisedApi = apiUrl?.endsWith('/') ? apiUrl.substring(0, apiUrl.length() - 1) : apiUrl
+  if (portalUrl != expectedPortal || normalisedApi != expectedApi) {
     error('Playwright requires the portal and API for this PR; enable_keep_helm and enable_darts_portal are required')
   }
-  // BRANCH_NAME is PR-3503 in a PR job; CHANGE_BRANCH is the actual source branch.
-  String ticket = selectTicketBranch ? selectPlaywrightTicket(env.CHANGE_BRANCH) : null
-  if (ticket) {
-    echo "Playwright branch selection: pw_e2e_branch; API source branch: ${env.CHANGE_BRANCH}; ticket: DMA-${ticket}"
+  // CHANGE_BRANCH is the API source branch; BRANCH_NAME is the Jenkins PR job name.
+  String playwrightBranch = selectSourceBranch ? env.CHANGE_BRANCH : 'master'
+  if (!playwrightBranch) {
+    echo 'WARNING: Playwright E2E skipped because the API source branch name is unavailable (CHANGE_BRANCH)'
+    return
   }
 
-  // Use the requested environment's agents for network/Key Vault access.
-  withEnvironmentAgent(environment, 'darts') {
-    runTests(environment, portalUrl, expectedApi, ticket)
-  }
+  runTests(environment, portalUrl, expectedApi, playwrightBranch)
 }
 
-// Parse the ticket boundary, not a fixed number of characters: DMA-9 and DMA-12345 work.
-String selectPlaywrightTicket(String sourceBranch) {
-  if (!(sourceBranch ==~ /(?i)dma-[1-9][0-9]*(-.+)?/)) {
-    error('pw_e2e_branch requires an API source branch named dma-<ticket> or dma-<ticket>-<description>; check CHANGE_BRANCH')
-  }
-  return sourceBranch.split('-')[1]
+boolean validPlaywrightCommit(String sha) {
+  return sha != null && sha.length() == 40 && sha.every { '0123456789abcdef'.contains(it.toString()) }
 }
 
-Map selectPlaywrightRevision(String ticket, String remoteHeads) {
-  // Only complete ticket boundaries match: DMA-264 must not select DMA-2640.
-  def matches = remoteHeads.readLines().collect { line -> line.tokenize() }.findAll { fields ->
-    fields.size() == 2 && fields[1] ==~ /(?i)refs\/heads\/dma-${ticket}(-.+)?/
+Map selectPlaywrightRevision(String branch, String remoteHeads) {
+  String expectedRef = "refs/heads/${branch}"
+  def fields = remoteHeads.readLines().collect { it.tokenize() }.find {
+    it.size() == 2 && it[1] == expectedRef
   }
-  if (matches.size() != 1) {
-    error("Expected exactly one Playwright branch for DMA-${ticket}; found ${matches.size()}. " +
-          'Keep one dma-<ticket> or dma-<ticket>-<description> branch and retry; no fallback was used.')
+  if (!fields) {
+    return null
   }
-  String sha = matches[0][0]
-  if (!(sha ==~ /[0-9a-f]{40}/)) {
+  String sha = fields[0]
+  if (!validPlaywrightCommit(sha)) {
     error('Could not resolve a valid Playwright commit from the remote branch')
   }
-  return [branch: matches[0][1].substring('refs/heads/'.length()), sha: sha]
+  return [branch: branch, sha: sha]
 }
 
 def checkoutPlaywright(String revision) {
@@ -62,11 +57,11 @@ def checkoutPlaywright(String revision) {
             userRemoteConfigs: [[url: 'https://github.com/hmcts/darts-automation-playwright.git']]])
 }
 
-def executeShard(String index, String environment, String portalUrl, String apiUrl, String runner) {
-  echo "Playwright shard ${index}/2 on agent ${env.NODE_NAME}"
+def executeShard(String index, int total, int workers, String environment, String portalUrl, String apiUrl, String runner) {
+  echo "Playwright shard ${index}/${total} on agent ${env.NODE_NAME}; ${workers} workers"
   writeFile file: '.jenkins-run-playwright.sh', text: runner
   withEnv(["DARTS_PORTAL=${portalUrl}", "DARTS_API=${apiUrl}", 'E2E_LOGIN_ROUTE=external',
-           'CI=true', 'PW_SHARD_TOTAL=2', "PW_SHARD_INDEX=${index}"]) {
+           'CI=true', "PW_SHARD_TOTAL=${total}", "PW_SHARD_INDEX=${index}", "PW_WORKERS=${workers}"]) {
     sh 'bash .jenkins-run-playwright.sh setup'
     def config = new AppPipelineConfig()
     config.vaultSecrets = ['darts-${env}': [
@@ -87,112 +82,247 @@ def executeShard(String index, String environment, String portalUrl, String apiU
   }
 }
 
-def runTests(String environment, String portalUrl, String apiUrl, String ticket = null) {
-  // pw_e2e keeps the existing spike branch; pw_e2e_branch selects the source ticket.
-  String playwrightBranch = 'dma-264-spike-pr-e2e-testing'
-  String runner = readFile('bin/ci/run-playwright.sh')
-  String firstAgent = env.NODE_NAME
-  String agentLabel = AgentSelector.labelForEnvironment(environment, env, 'darts')
-  // A second executor on the same machine would not distribute the browser workload.
-  String escapedAgent = firstAgent.replace('\\', '\\\\').replace('"', '\\"')
-  String secondAgentLabel = "(${agentLabel}) && !\"${escapedAgent}\""
-  dir('build/playwright-e2e') {
-    deleteDir()
-    try {
-      timeout(time: 60, unit: 'MINUTES') {
-        String playwrightSha
-        stage('Resolve Playwright revision') {
-          String requestedSha
-          if (ticket) {
-            // The URL and shell command are fixed; source branch text is never shell code.
-            String remoteHeads = sh(
-                script: 'GIT_TERMINAL_PROMPT=0 git ls-remote --heads https://github.com/hmcts/darts-automation-playwright.git',
-                returnStdout: true)
-            def revision = selectPlaywrightRevision(ticket, remoteHeads)
-            playwrightBranch = revision.branch
-            requestedSha = revision.sha
-          }
-          checkoutPlaywright(requestedSha ?: "*/${playwrightBranch}")
-          playwrightSha = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
-          if (!(playwrightSha ==~ /[0-9a-f]{40}/)) {
-            error('Could not resolve a Playwright commit for both shards')
-          }
-          if (requestedSha && playwrightSha != requestedSha) {
-            error('Checked-out Playwright commit differs from the selected ticket branch revision')
-          }
-          echo "Playwright branch: ${playwrightBranch}; commit: ${playwrightSha}; portal: ${portalUrl}; API: ${apiUrl}"
-        }
-        boolean shardFailed = false
-        try {
-          parallel(
-              'Shard 1/2': {
-                stage('Playwright 1/2') {
-                  executeShard('1', environment, portalUrl, apiUrl, runner)
-                }
-              },
-              'Shard 2/2': {
-                stage('Playwright 2/2') {
-                  node(secondAgentLabel) {
-                    withEnv(["BUILD_AGENT_TYPE=${agentLabel}", "DEPLOYMENT_ENVIRONMENT=${environment}",
-                             'BUILD_AGENT_CONTAINER=', 'IS_DOCKER_BUILD_AGENT=false']) {
-                      dir('build/playwright-e2e-shard-2') {
-                        deleteDir()
-                        try {
-                          checkoutPlaywright(playwrightSha)
-                          executeShard('2', environment, portalUrl, apiUrl, runner)
-                        } finally {
-                          try {
-                            stash name: 'playwright-e2e-shard-2', includes: 'shard-2/blob-report/*.zip', allowEmpty: true
-                            archiveArtifacts artifacts: 'shard-2/blob-report/*.zip,shard-2/test-results/**', allowEmptyArchive: true
-                          } finally {
-                            deleteDir()
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-          )
-        } catch (org.jenkinsci.plugins.workflow.steps.FlowInterruptedException interrupted) {
-          throw interrupted
-        } catch (Exception failure) {
-          shardFailed = true
-          echo 'Playwright execution failed; collecting available reports before failing the build'
-        }
-        stage('Merge Playwright reports') {
-          // Allocation can fail before shard 2 creates its stash; merge still checks for both reports.
+// Change the cap here; shard creation, result collection and merging use the calculated count.
+Map playwrightSettings() {
+  return [maxShards: 2, testsPerShard: 8, workersPerShard: 4, timeoutMinutes: 15, reportSeconds: 60]
+}
+
+int calculateShardCount(int testCount, int maxShards, int testsPerShard) {
+  if (testCount < 0 || maxShards < 1 || testsPerShard < 1) {
+    error('Invalid Playwright shard settings or test count')
+  }
+  if (testCount == 0) {
+    return 0
+  }
+  return Math.min(maxShards, (testCount - 1).intdiv(testsPerShard) + 1)
+}
+
+int countPlaywrightTests(Map suite) {
+  int total = 0
+  for (def spec in (suite.specs ?: [])) {
+    for (def test in (spec.tests ?: [])) {
+      if (test.expectedStatus != 'skipped') {
+        total++
+      }
+    }
+  }
+  for (def child in (suite.suites ?: [])) {
+    total += countPlaywrightTests(child)
+  }
+  return total
+}
+
+int remainingReportSeconds(Map execution, Map settings) {
+  long remaining = execution.deadlineMillis + settings.reportSeconds * 1000L - System.currentTimeMillis()
+  return (int) Math.max(1L, Math.min(settings.reportSeconds as long, remaining.intdiv(1000L)))
+}
+
+def onPlaywrightAgent(String environment, String directory, Closure body) {
+  String label = AgentSelector.labelForEnvironment(environment, env, 'darts')
+  node(label) {
+    // Multiple executors on one node must not run multiple browser shards at once.
+    lock(resource: "playwright-e2e-${env.NODE_NAME}") {
+      withEnv(["BUILD_AGENT_TYPE=${label}", "DEPLOYMENT_ENVIRONMENT=${environment}",
+               'BUILD_AGENT_CONTAINER=', 'IS_DOCKER_BUILD_AGENT=false']) {
+        dir(directory) {
+          deleteDir()
           try {
-            unstash 'playwright-e2e-shard-2'
+            body()
+          } finally {
+            deleteDir()
+          }
+        }
+      }
+    }
+  }
+}
+
+def preparePlaywright(String sha, String runner) {
+  checkoutPlaywright(sha)
+  if (sh(script: 'git rev-parse HEAD', returnStdout: true).trim() != sha) {
+    error('Checked-out Playwright commit differs from the selected branch revision')
+  }
+  writeFile file: '.jenkins-run-playwright.sh', text: runner
+}
+
+def runDistributedShard(String index, Map settings, Map execution, String environment,
+                        String portalUrl, String apiUrl, String runner) {
+  Map status = execution.shards[index]
+  stage("Playwright ${index}/${execution.shardCount}") {
+    onPlaywrightAgent(environment, "build/playwright-e2e-shard-${index}") {
+      status.agent = env.NODE_NAME
+      status.phase = 'Checkout and setup'
+      status.result = 'RUNNING'
+      try {
+        preparePlaywright(execution.commit, runner)
+        status.phase = 'Setup and tests'
+        executeShard(index, execution.shardCount, settings.workersPerShard, environment, portalUrl, apiUrl, runner)
+        status.result = 'PASSED'
+      } catch (org.jenkinsci.plugins.workflow.steps.FlowInterruptedException interrupted) {
+        status.result = 'INTERRUPTED'
+        throw interrupted
+      } catch (Exception failure) {
+        status.result = 'FAILED'
+        throw failure
+      } finally {
+        // Keep each completed shard's artifacts before its workspace/agent is released.
+        try {
+          timeout(time: remainingReportSeconds(execution, settings), unit: 'SECONDS') {
+            stash name: "playwright-e2e-shard-${index}",
+                  includes: "shard-${index}/blob-report/*.zip,shard-${index}/test-results/**", allowEmpty: true
+            archiveArtifacts artifacts: "shard-${index}/blob-report/*.zip,shard-${index}/test-results/**", allowEmptyArchive: true
+          }
+        } catch (org.jenkinsci.plugins.workflow.steps.FlowInterruptedException interrupted) {
+          status.diagnostics = 'Artifact collection interrupted'
+          throw interrupted
+        } catch (Exception collectionFailure) {
+          status.diagnostics = 'Could not collect shard artifacts'
+          echo "WARNING: Could not collect artifacts for Playwright shard ${index}"
+        }
+      }
+    }
+  }
+}
+
+def mergePlaywrightReports(Map execution, String environment, String runner) {
+  stage('Merge Playwright reports') {
+    onPlaywrightAgent(environment, 'build/playwright-e2e-report') {
+      try {
+        for (int index = 1; index <= execution.shardCount; index++) {
+          try {
+            unstash "playwright-e2e-shard-${index}"
           } catch (org.jenkinsci.plugins.workflow.steps.FlowInterruptedException interrupted) {
             throw interrupted
           } catch (Exception missingStash) {
-            echo 'Could not collect the second shard report; the merge will fail if it is missing'
-          }
-          writeFile file: '.jenkins-run-playwright.sh', text: runner
-          withEnv(['PW_SHARD_TOTAL=2']) {
-            sh 'bash .jenkins-run-playwright.sh merge'
-          }
-          def results = readJSON(file: 'report-results.json', returnPojo: true)
-          def stats = results.stats
-          if (stats.expected + stats.unexpected + stats.flaky == 0 || stats.unexpected > 0 || results.errors) {
-            shardFailed = true
+            echo "WARNING: No artifacts available for Playwright shard ${index}; report may be incomplete"
           }
         }
-        if (shardFailed) {
-          error('Playwright E2E failed; inspect the shard logs and combined report')
+        preparePlaywright(execution.commit, runner)
+        sh 'bash .jenkins-run-playwright.sh prepare'
+        withEnv(["PW_SHARD_TOTAL=${execution.shardCount}"]) {
+          sh 'bash .jenkins-run-playwright.sh merge'
         }
-      }
-    } finally {
-      try {
+        def results = readJSON(file: 'report-results.json', returnPojo: true)
+        def stats = results.stats
+        if (stats.expected + stats.unexpected + stats.flaky == 0 || stats.unexpected > 0 || results.errors) {
+          error('Playwright merged results contain failures or no executed tests')
+        }
+      } finally {
         archiveArtifacts artifacts: 'playwright-report/**,report-results.json,shard-*/blob-report/*.zip,shard-*/test-results/**',
                          allowEmptyArchive: true
         publishHTML target: [allowMissing: true, alwaysLinkToLastBuild: true, keepAll: true,
                              reportDir: 'playwright-report', reportFiles: 'index.html', reportName: 'Playwright E2E']
-      } finally {
-        deleteDir()
       }
     }
+  }
+}
+
+def publishPlaywrightSummary(Map execution, Map settings) {
+  String summary = "Playwright E2E: ${execution.result}\n" +
+      "Branch: ${execution.branch}\nCommit: ${execution.commit}\n" +
+      "Selected tests: ${execution.testCount}\nShards: ${execution.shardCount}\n" +
+      "Workers per shard: ${settings.workersPerShard}\nExecution limit: ${settings.timeoutMinutes} minutes\n" +
+      "Detail: ${execution.detail}\n"
+  for (def shard in execution.shards) {
+    summary += "Shard ${shard.key}: ${shard.value.result}; agent=${shard.value.agent ?: 'not allocated'}; " +
+        "phase=${shard.value.phase}; diagnostics=${shard.value.diagnostics ?: 'see available artifacts'}\n"
+  }
+  dir('build/playwright-e2e-summary') {
+    writeFile file: 'playwright-e2e-summary.txt', text: summary
+    archiveArtifacts artifacts: 'playwright-e2e-summary.txt'
+  }
+  echo summary
+}
+
+def runTests(String environment, String portalUrl, String apiUrl, String playwrightBranch) {
+  Map settings = playwrightSettings()
+  Map execution = [branch: playwrightBranch, commit: null, testCount: 0, shardCount: 0,
+                   result: 'STARTING', detail: 'Resolving branch', shards: [:],
+                   deadlineMillis: System.currentTimeMillis() + settings.timeoutMinutes * 60000L]
+  String runner = readFile('bin/ci/run-playwright.sh')
+  def executionFailure = null
+  try {
+    timeout(time: settings.timeoutMinutes, unit: 'MINUTES') {
+      stage('Resolve Playwright revision') {
+        String remoteHeads = sh(
+            script: 'GIT_TERMINAL_PROMPT=0 git ls-remote --heads https://github.com/hmcts/darts-automation-playwright.git',
+            returnStdout: true)
+        Map revision = selectPlaywrightRevision(playwrightBranch, remoteHeads)
+        if (revision) {
+          execution.commit = revision.sha
+          echo "Playwright branch: ${playwrightBranch}; commit: ${revision.sha}; portal: ${portalUrl}; API: ${apiUrl}"
+        }
+      }
+      if (!execution.commit) {
+        execution.result = 'SKIPPED'
+        echo "WARNING: Playwright E2E skipped: branch '${playwrightBranch}' does not exist in darts-automation-playwright. " +
+             'The API build will continue; no fallback branch was used.'
+        return
+      }
+      execution.detail = 'Discovering tests'
+      stage('Discover Playwright tests') {
+        // Release discovery capacity before queuing any shard agents.
+        onPlaywrightAgent(environment, 'build/playwright-e2e-discovery') {
+          preparePlaywright(execution.commit, runner)
+          withEnv(["DARTS_PORTAL=${portalUrl}", "DARTS_API=${apiUrl}", 'E2E_LOGIN_ROUTE=external', 'CI=true']) {
+            sh 'bash .jenkins-run-playwright.sh discover'
+          }
+          def discovered = readJSON(file: 'playwright-discovery.json', returnPojo: true)
+          if (discovered.errors) {
+            error('Playwright test discovery failed; inspect discovery logs')
+          }
+          execution.testCount = countPlaywrightTests(discovered)
+          archiveArtifacts artifacts: 'playwright-discovery.json'
+        }
+      }
+      execution.shardCount = calculateShardCount(execution.testCount, settings.maxShards, settings.testsPerShard)
+      if (execution.shardCount == 0) {
+        execution.result = 'SKIPPED'
+        execution.detail = 'No runnable tests discovered'
+        echo 'WARNING: No runnable Playwright tests discovered; skipping E2E'
+        return
+      }
+      echo "Playwright: ${execution.testCount} tests, ${execution.shardCount} shard(s), ${settings.workersPerShard} workers per shard"
+      def shards = [:]
+      for (int index = 1; index <= execution.shardCount; index++) {
+        String shardIndex = index.toString()
+        execution.shards[shardIndex] = [result: 'QUEUED', phase: 'Waiting for agent']
+        shards["Shard ${shardIndex}/${execution.shardCount}"] = {
+          runDistributedShard(shardIndex, settings, execution, environment, portalUrl, apiUrl, runner)
+        }
+      }
+      execution.detail = 'Running shards'
+      parallel shards
+      execution.result = 'PASSED'
+      execution.detail = 'All shards passed'
+    }
+  } catch (org.jenkinsci.plugins.workflow.steps.FlowInterruptedException interrupted) {
+    execution.result = 'INTERRUPTED'
+    execution.detail = "Execution interrupted: ${settings.timeoutMinutes}-minute limit reached or build cancelled"
+    executionFailure = interrupted
+  } catch (Exception failure) {
+    execution.result = 'FAILED'
+    executionFailure = failure
+  } finally {
+    if (execution.shardCount > 0) {
+      try {
+        timeout(time: remainingReportSeconds(execution, settings), unit: 'SECONDS') {
+          mergePlaywrightReports(execution, environment, runner)
+        }
+      } catch (Exception reportFailure) {
+        execution.detail += '; merged report unavailable or incomplete; inspect shard artifacts and console logs'
+        if (!executionFailure) {
+          execution.result = 'FAILED'
+          executionFailure = reportFailure
+        }
+      }
+    }
+    if (execution.commit || executionFailure) {
+      publishPlaywrightSummary(execution, settings)
+    }
+  }
+  if (executionFailure) {
+    throw executionFailure
   }
 }
 

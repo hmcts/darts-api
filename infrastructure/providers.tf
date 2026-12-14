@@ -8,6 +8,7 @@ terraform {
     }
     random = {
       source = "hashicorp/random"
+      version = "3.9.1"
     }
     azuread = {
       source  = "hashicorp/azuread"
@@ -15,7 +16,7 @@ terraform {
     }
     azapi = {
       source  = "Azure/azapi"
-      version = "~> 2.5.0"
+      version = "2.5.0"
     }
   }
 }

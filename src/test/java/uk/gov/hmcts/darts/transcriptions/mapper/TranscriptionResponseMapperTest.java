@@ -12,6 +12,8 @@ import uk.gov.hmcts.darts.common.config.ObjectMapperConfig;
 import uk.gov.hmcts.darts.common.entity.CourtCaseEntity;
 import uk.gov.hmcts.darts.common.entity.CourthouseEntity;
 import uk.gov.hmcts.darts.common.entity.CourtroomEntity;
+import uk.gov.hmcts.darts.common.entity.ExternalLocationTypeEntity;
+import uk.gov.hmcts.darts.common.entity.ExternalObjectDirectoryEntity;
 import uk.gov.hmcts.darts.common.entity.HearingEntity;
 import uk.gov.hmcts.darts.common.entity.ObjectAdminActionEntity;
 import uk.gov.hmcts.darts.common.entity.ObjectHiddenReasonEntity;
@@ -23,7 +25,9 @@ import uk.gov.hmcts.darts.common.entity.TranscriptionTypeEntity;
 import uk.gov.hmcts.darts.common.entity.TranscriptionUrgencyEntity;
 import uk.gov.hmcts.darts.common.entity.TranscriptionWorkflowEntity;
 import uk.gov.hmcts.darts.common.entity.UserAccountEntity;
+import uk.gov.hmcts.darts.common.enums.ExternalLocationTypeEnum;
 import uk.gov.hmcts.darts.common.exception.DartsApiException;
+import uk.gov.hmcts.darts.common.repository.ExternalObjectDirectoryRepository;
 import uk.gov.hmcts.darts.common.repository.HearingReportingRestrictionsRepository;
 import uk.gov.hmcts.darts.common.util.CommonTestDataUtil;
 import uk.gov.hmcts.darts.common.util.TranscriptionUrgencyEnum;
@@ -66,9 +70,12 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static uk.gov.hmcts.darts.test.common.TestUtils.getContentsFromFile;
 import static uk.gov.hmcts.darts.test.common.data.TranscriptionDocumentTestData.minimalTranscriptionDocument;
@@ -87,10 +94,16 @@ class TranscriptionResponseMapperTest {
 
     @Mock
     private HearingReportingRestrictionsRepository hearingReportingRestrictionsRepository;
+    @Mock
+    private ExternalObjectDirectoryRepository externalObjectDirectoryRepository;
 
     @BeforeEach
     void setUp() {
-        transcriptionResponseMapper = spy(new TranscriptionResponseMapper(hearingReportingRestrictionsRepository));
+        transcriptionResponseMapper = spy(
+            new TranscriptionResponseMapper(hearingReportingRestrictionsRepository, externalObjectDirectoryRepository)
+        );
+        lenient().when(externalObjectDirectoryRepository.findStoredByTranscriptionDocumentId(any()))
+            .thenReturn(List.of());
     }
 
     @Test
@@ -325,6 +338,122 @@ class TranscriptionResponseMapperTest {
         GetTranscriptionByIdResponse transcriptionResponse =
             transcriptionResponseMapper.mapToTranscriptionResponse(transcriptionEntity);
         assertEquals(true, transcriptionResponse.getHideRequestFromRequestor());
+    }
+
+    @Test
+    void mapToTranscriptionResponse_shouldSetIsArchivedTrue_whenLatestDocumentIsStoredInArmWithoutAStoredLocalCopy() {
+        TranscriptionEntity transcriptionEntity = transcriptionWithLatestDocument();
+        mockStoredEods(transcriptionEntity.getTranscriptionDocumentEntities().getFirst(), ExternalLocationTypeEnum.ARM);
+
+        GetTranscriptionByIdResponse transcriptionResponse = transcriptionResponseMapper.mapToTranscriptionResponse(transcriptionEntity);
+
+        assertTrue(transcriptionResponse.getIsArchived());
+    }
+
+    @Test
+    void mapToTranscriptionResponse_shouldSetIsArchivedTrue_whenLatestDocumentHasStoredArmAndInboundCopies() {
+        TranscriptionEntity transcriptionEntity = transcriptionWithLatestDocument();
+        mockStoredEods(transcriptionEntity.getTranscriptionDocumentEntities().getFirst(),
+                       ExternalLocationTypeEnum.ARM, ExternalLocationTypeEnum.INBOUND);
+
+        GetTranscriptionByIdResponse transcriptionResponse = transcriptionResponseMapper.mapToTranscriptionResponse(transcriptionEntity);
+
+        assertTrue(transcriptionResponse.getIsArchived());
+    }
+
+    @Test
+    void mapToTranscriptionResponse_shouldSetIsArchivedTrue_whenLatestDocumentHasMultipleStoredArmCopies() {
+        TranscriptionEntity transcriptionEntity = transcriptionWithLatestDocument();
+        mockStoredEods(transcriptionEntity.getTranscriptionDocumentEntities().getFirst(),
+                       ExternalLocationTypeEnum.ARM, ExternalLocationTypeEnum.ARM);
+
+        GetTranscriptionByIdResponse transcriptionResponse = transcriptionResponseMapper.mapToTranscriptionResponse(transcriptionEntity);
+
+        assertTrue(transcriptionResponse.getIsArchived());
+    }
+
+    @Test
+    void mapToTranscriptionResponse_shouldSetIsArchivedFalse_whenLatestDocumentIsNotStoredInArm() {
+        TranscriptionEntity transcriptionEntity = transcriptionWithLatestDocument();
+        mockStoredEods(transcriptionEntity.getTranscriptionDocumentEntities().getFirst(), ExternalLocationTypeEnum.INBOUND);
+
+        GetTranscriptionByIdResponse transcriptionResponse = transcriptionResponseMapper.mapToTranscriptionResponse(transcriptionEntity);
+
+        assertFalse(transcriptionResponse.getIsArchived());
+    }
+
+    @Test
+    void mapToTranscriptionResponse_shouldSetIsArchivedFalse_whenLatestDocumentHasAStoredUnstructuredCopy() {
+        TranscriptionEntity transcriptionEntity = transcriptionWithLatestDocument();
+        mockStoredEods(transcriptionEntity.getTranscriptionDocumentEntities().getFirst(),
+                       ExternalLocationTypeEnum.ARM, ExternalLocationTypeEnum.UNSTRUCTURED);
+
+        GetTranscriptionByIdResponse transcriptionResponse = transcriptionResponseMapper.mapToTranscriptionResponse(transcriptionEntity);
+
+        assertFalse(transcriptionResponse.getIsArchived());
+    }
+
+    @Test
+    void mapToTranscriptionResponse_shouldSetIsArchivedFalse_whenLatestDocumentHasAStoredDetsCopy() {
+        TranscriptionEntity transcriptionEntity = transcriptionWithLatestDocument();
+        mockStoredEods(transcriptionEntity.getTranscriptionDocumentEntities().getFirst(),
+                       ExternalLocationTypeEnum.ARM, ExternalLocationTypeEnum.DETS);
+
+        GetTranscriptionByIdResponse transcriptionResponse = transcriptionResponseMapper.mapToTranscriptionResponse(transcriptionEntity);
+
+        assertFalse(transcriptionResponse.getIsArchived());
+    }
+
+    @Test
+    void mapToTranscriptionResponse_shouldUseLatestDocument_whenDeterminingIfTranscriptionIsArchived() {
+        TranscriptionEntity transcriptionEntity = transcriptionWithLatestDocument();
+        TranscriptionDocumentEntity olderDocument = transcriptionEntity.getTranscriptionDocumentEntities().getFirst();
+        olderDocument.setUploadedDateTime(OffsetDateTime.parse("2025-01-01T00:00:00Z"));
+
+        TranscriptionDocumentEntity latestDocument = new TranscriptionDocumentEntity();
+        latestDocument.setId(2L);
+        latestDocument.setUploadedDateTime(OffsetDateTime.parse("2025-01-02T00:00:00Z"));
+        mockStoredEods(latestDocument);
+        transcriptionEntity.setTranscriptionDocumentEntities(List.of(olderDocument, latestDocument));
+
+        GetTranscriptionByIdResponse transcriptionResponse = transcriptionResponseMapper.mapToTranscriptionResponse(transcriptionEntity);
+
+        assertFalse(transcriptionResponse.getIsArchived());
+    }
+
+    @Test
+    void mapToTranscriptionResponse_shouldSetIsArchivedFalse_whenThereIsNoTranscriptDocument() {
+        TranscriptionEntity transcriptionEntity = transcriptionWithLatestDocument();
+        transcriptionEntity.setTranscriptionDocumentEntities(List.of());
+
+        GetTranscriptionByIdResponse transcriptionResponse = transcriptionResponseMapper.mapToTranscriptionResponse(transcriptionEntity);
+
+        assertFalse(transcriptionResponse.getIsArchived());
+        verifyNoInteractions(externalObjectDirectoryRepository);
+    }
+
+    private TranscriptionEntity transcriptionWithLatestDocument() {
+        HearingEntity hearing = CommonTestDataUtil.createHearing("case1", LocalTime.NOON);
+        TranscriptionEntity transcriptionEntity = TestUtils.getFirstLong(CommonTestDataUtil.createTranscriptions(hearing, true, false, true));
+        TranscriptionDocumentEntity transcriptionDocumentEntity = transcriptionEntity.getTranscriptionDocumentEntities().getFirst();
+        transcriptionDocumentEntity.setId(1L);
+        return transcriptionEntity;
+    }
+
+    private void mockStoredEods(TranscriptionDocumentEntity transcriptionDocumentEntity, ExternalLocationTypeEnum... externalLocationTypes) {
+        List<ExternalObjectDirectoryEntity> externalObjectDirectories = List.of(externalLocationTypes).stream()
+            .map(this::externalObjectDirectoryAt)
+            .toList();
+        when(externalObjectDirectoryRepository.findStoredByTranscriptionDocumentId(transcriptionDocumentEntity.getId()))
+            .thenReturn(externalObjectDirectories);
+    }
+
+    private ExternalObjectDirectoryEntity externalObjectDirectoryAt(ExternalLocationTypeEnum externalLocationType) {
+        ExternalLocationTypeEntity externalLocationTypeEntity = new ExternalLocationTypeEntity();
+        externalLocationTypeEntity.setId(externalLocationType.getId());
+        ExternalObjectDirectoryEntity externalObjectDirectory = new ExternalObjectDirectoryEntity();
+        externalObjectDirectory.setExternalLocationType(externalLocationTypeEntity);
+        return externalObjectDirectory;
     }
 
     @Test

@@ -3,20 +3,31 @@ set +x
 set -eo pipefail
 
 case "${1:-}" in
-  setup|test|merge) mode="$1" ;;
-  *) echo 'Usage: run-playwright.sh setup|test|merge' >&2; exit 2 ;;
+  setup|prepare|discover|test|merge) mode="$1" ;;
+  *) echo 'Usage: run-playwright.sh setup|prepare|discover|test|merge' >&2; exit 2 ;;
 esac
 
-if [[ "$mode" != setup ]]; then
-  if [[ ! "${PW_SHARD_TOTAL:-}" =~ ^[1-9][0-9]*$ ]]; then
+positive_integer() {
+  case "${1:-}" in
+    ''|0*|*[!0-9]*) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+
+if [[ "$mode" == test || "$mode" == merge ]]; then
+  if ! positive_integer "${PW_SHARD_TOTAL:-}"; then
     echo 'PW_SHARD_TOTAL must be a positive integer' >&2
     exit 2
   fi
 fi
 
 if [[ "$mode" == test ]]; then
-  if [[ ! "${PW_SHARD_INDEX:-}" =~ ^[1-9][0-9]*$ ]] || (( PW_SHARD_INDEX > PW_SHARD_TOTAL )); then
+  if ! positive_integer "${PW_SHARD_INDEX:-}" || (( PW_SHARD_INDEX > PW_SHARD_TOTAL )); then
     echo 'PW_SHARD_INDEX must be between 1 and PW_SHARD_TOTAL' >&2
+    exit 2
+  fi
+  if ! positive_integer "${PW_WORKERS:-}"; then
+    echo 'PW_WORKERS must be a positive integer' >&2
     exit 2
   fi
   required_variables=(
@@ -29,19 +40,23 @@ if [[ "$mode" == test ]]; then
   missing_environment=0
   for variable_name in "${required_variables[@]}"; do
     variable_value="${!variable_name:-}"
-    if [[ ! "$variable_value" =~ [^[:space:]] ]]; then
-      echo "Jenkins must provide $variable_name" >&2
-      missing_environment=1
-    fi
+    case "$variable_value" in
+      *[![:space:]]*) ;;
+      *) echo "Jenkins must provide $variable_name" >&2; missing_environment=1 ;;
+    esac
   done
   if (( missing_environment )); then
     exit 2
   fi
-  if [[ ! "$DARTS_PORTAL" =~ ^https://darts-portal-api-pr-([1-9][0-9]*)\.dev\.platform\.hmcts\.net$ ]]; then
+  portal_prefix='https://darts-portal-api-pr-'
+  portal_suffix='.dev.platform.hmcts.net'
+  pull_request="${DARTS_PORTAL#"$portal_prefix"}"
+  pull_request="${pull_request%"$portal_suffix"}"
+  if ! positive_integer "$pull_request" || [[ "$DARTS_PORTAL" != "$portal_prefix$pull_request$portal_suffix" ]]; then
     echo 'DARTS_PORTAL must be an API-owned PR portal HTTPS origin' >&2
     exit 2
   fi
-  expected_api="https://darts-api-pr-${BASH_REMATCH[1]}.dev.platform.hmcts.net"
+  expected_api="https://darts-api-pr-${pull_request}.dev.platform.hmcts.net"
   if [[ "${DARTS_API%/}" != "$expected_api" ]]; then
     echo 'DARTS_API must be the HTTPS origin for the same PR as DARTS_PORTAL' >&2
     exit 2
@@ -53,13 +68,20 @@ export NVM_DIR=/home/jenkinsssh/.nvm
 source /opt/nvm/nvm.sh --no-use
 export PATH="$HOME/.local/bin:$PATH"
 
-if [[ "$mode" == setup ]]; then
+if [[ "$mode" == setup || "$mode" == prepare || "$mode" == discover ]]; then
   nvm install
   mkdir -p "$HOME/.local/bin"
   corepack enable --install-directory "$HOME/.local/bin"
   yarn install --immutable
-  yarn typecheck:e2e
-  yarn playwright install chromium
+  if [[ "$mode" != prepare ]]; then
+    yarn typecheck:e2e
+  fi
+  if [[ "$mode" == setup ]]; then
+    yarn playwright install chromium
+  elif [[ "$mode" == discover ]]; then
+    export PLAYWRIGHT_JSON_OUTPUT_NAME="$PWD/playwright-discovery.json"
+    yarn test:e2e --list --reporter=json --pass-with-no-tests
+  fi
   exit 0
 fi
 
@@ -67,7 +89,7 @@ nvm use
 
 if [[ "$mode" == test ]]; then
   export PLAYWRIGHT_BLOB_OUTPUT_DIR="$PWD/shard-$PW_SHARD_INDEX/blob-report"
-  yarn test:e2e --shard="$PW_SHARD_INDEX/$PW_SHARD_TOTAL" --workers=4 \
+  yarn test:e2e --shard="$PW_SHARD_INDEX/$PW_SHARD_TOTAL" --workers="$PW_WORKERS" \
     --output="$PWD/shard-$PW_SHARD_INDEX/test-results" --reporter=list,blob
   exit 0
 fi
