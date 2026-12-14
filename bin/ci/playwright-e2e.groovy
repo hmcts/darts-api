@@ -196,6 +196,9 @@ def mergePlaywrightReports(Map execution, String environment, String runner) {
   stage('Merge Playwright reports') {
     onPlaywrightAgent(environment, 'build/playwright-e2e-report') {
       try {
+        // A fresh Jenkins Git checkout clears its destination; restore artifacts only after setup.
+        preparePlaywright(execution.commit, runner)
+        sh 'bash .jenkins-run-playwright.sh prepare'
         for (int index = 1; index <= execution.shardCount; index++) {
           try {
             unstash "playwright-e2e-shard-${index}"
@@ -205,8 +208,6 @@ def mergePlaywrightReports(Map execution, String environment, String runner) {
             echo "WARNING: No artifacts available for Playwright shard ${index}; report may be incomplete"
           }
         }
-        preparePlaywright(execution.commit, runner)
-        sh 'bash .jenkins-run-playwright.sh prepare'
         withEnv(["PW_SHARD_TOTAL=${execution.shardCount}"]) {
           sh 'bash .jenkins-run-playwright.sh merge'
         }
