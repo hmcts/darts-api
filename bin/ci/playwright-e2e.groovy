@@ -3,18 +3,23 @@ import uk.gov.hmcts.contino.GithubAPI
 import uk.gov.hmcts.pipeline.AgentSelector
 
 def call(String environment, String portalUrl, String apiUrl) {
+  String pullRequest = env.CHANGE_ID
+  if (!pullRequest || env.BRANCH_NAME != "PR-${pullRequest}") {
+    echo 'Skipping Playwright E2E: only API PR environments are supported'
+    return
+  }
   if (env.CHANGE_FORK) {
     echo 'Skipping Playwright E2E for a fork pull request'
     return
   }
   def githubApi = new GithubAPI(this)
   boolean selectSourceBranch = githubApi.checkForLabel(env.BRANCH_NAME, 'pw_e2e_branch')
-  if (!selectSourceBranch && !githubApi.checkForLabel(env.BRANCH_NAME, 'pw_e2e')) {
+  boolean selectMainline = githubApi.checkForLabel(env.BRANCH_NAME, 'pw_e2e')
+  if (!selectSourceBranch && !selectMainline) {
     echo 'No Playwright E2E label: skipping checkout and tests'
     return
   }
-  String pullRequest = env.CHANGE_ID
-  if (!pullRequest || pullRequest.startsWith('0') || !pullRequest.every { '0123456789'.contains(it.toString()) }) {
+  if (pullRequest.startsWith('0') || !pullRequest.every { '0123456789'.contains(it.toString()) }) {
     error('Playwright data setup requires an API pull request number')
   }
   String expectedPortal = "https://darts-portal-api-pr-${env.CHANGE_ID}.dev.platform.hmcts.net"
@@ -22,6 +27,9 @@ def call(String environment, String portalUrl, String apiUrl) {
   String normalisedApi = apiUrl?.endsWith('/') ? apiUrl.substring(0, apiUrl.length() - 1) : apiUrl
   if (portalUrl != expectedPortal || normalisedApi != expectedApi) {
     error('Playwright requires the portal and API for this PR; enable_keep_helm and enable_darts_portal are required')
+  }
+  if (selectSourceBranch && selectMainline) {
+    echo 'Both pw_e2e and pw_e2e_branch are present; pw_e2e_branch takes precedence and selects the exact API source branch'
   }
   // CHANGE_BRANCH is the API source branch; BRANCH_NAME is the Jenkins PR job name.
   String playwrightBranch = selectSourceBranch ? env.CHANGE_BRANCH : 'master'
