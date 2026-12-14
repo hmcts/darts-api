@@ -41,7 +41,10 @@ class CommonPlatformDailyListOpenApiContractTest {
 
     @Test
     void givenSuppliedDailyListExample_whenValidatingRequest_thenAcceptsRequest() throws IOException {
-        ValidationReport report = validateDailyList(dailyListBody());
+        ObjectNode body = dailyListBody();
+        ((ObjectNode) body.at("/court_lists/0/sittings/0")).put("sitting_at", "10:00:00Z");
+
+        ValidationReport report = validateDailyList(body);
 
         assertTrue(report.getMessages().isEmpty(), () -> "Expected no validation errors but got: " + report.getMessages());
     }
@@ -49,10 +52,11 @@ class CommonPlatformDailyListOpenApiContractTest {
     @Test
     void givenOpenApiExample_whenValidatingRequest_thenAcceptsRequest() {
         OpenAPI specification = new OpenAPIV3Parser().read(getClass().getResource("/openapi/commonplatform.yaml").toExternalForm());
-        Object example = specification.getPaths().get(DAILY_LIST_PATH).getPost().getRequestBody()
-            .getContent().get("application/json").getExamples().get("dailyList").getValue();
+        ObjectNode example = OBJECT_MAPPER.valueToTree(specification.getPaths().get(DAILY_LIST_PATH).getPost().getRequestBody()
+            .getContent().get("application/json").getExamples().get("dailyList").getValue());
+        ((ObjectNode) example.at("/court_lists/0/sittings/0")).put("sitting_at", "10:00:00Z");
 
-        ValidationReport report = validateDailyList(OBJECT_MAPPER.valueToTree(example));
+        ValidationReport report = validateDailyList(example);
 
         assertTrue(report.getMessages().isEmpty(), () -> "Expected no validation errors but got: " + report.getMessages());
     }
@@ -133,14 +137,25 @@ class CommonPlatformDailyListOpenApiContractTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"00:00:00", "23:59:59", ""})
-    void givenLocalSittingTime_whenValidatingRequest_thenAcceptsRequest(String sittingAt) throws IOException {
+    @ValueSource(strings = {"00:00:00Z", "23:59:59+00:00", "10:00:00+01:00", "08:30:00-03:00", "14:45:00+05:30"})
+    void givenRfc3339SittingTime_whenValidatingRequest_thenAcceptsRequest(String sittingAt) throws IOException {
         ObjectNode body = dailyListBody();
         ((ObjectNode) body.at("/court_lists/0/sittings/0")).put("sitting_at", sittingAt);
 
         ValidationReport report = validateDailyList(body);
 
         assertTrue(report.getMessages().isEmpty(), () -> "Expected no validation errors but got: " + report.getMessages());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"00:00:00", "23:59:59", "10:00", "10:00:00.123", ""})
+    void givenNonRfc3339SittingTime_whenValidatingRequest_thenRejectsRequest(String sittingAt) throws IOException {
+        ObjectNode body = dailyListBody();
+        ((ObjectNode) body.at("/court_lists/0/sittings/0")).put("sitting_at", sittingAt);
+
+        ValidationReport report = validateDailyList(body);
+
+        assertFalse(report.getMessages().isEmpty(), () -> "Expected a validation error for sitting_at=" + sittingAt);
     }
 
     @Test
@@ -151,6 +166,34 @@ class CommonPlatformDailyListOpenApiContractTest {
         ValidationReport report = validateDailyList(body);
 
         assertTrue(report.getMessages().isEmpty(), () -> "Expected no validation errors but got: " + report.getMessages());
+    }
+
+    @ParameterizedTest
+    @MethodSource("timezoneAwareDateTimes")
+    void givenTimezoneAwareDateTimeFields_whenValidatingRequest_thenAcceptsRequest(String documentTimeStamp, String publishedTime)
+        throws IOException {
+        ObjectNode body = dailyListBody();
+        ((ObjectNode) body.at("/court_lists/0/sittings/0")).put("sitting_at", "10:00:00Z");
+        ((ObjectNode) body.at("/document_id")).put("time_stamp", documentTimeStamp);
+        ((ObjectNode) body.at("/list_header")).put("published_time", publishedTime);
+
+        ValidationReport report = validateDailyList(body);
+
+        assertTrue(report.getMessages().isEmpty(), () -> "Expected no validation errors but got: " + report.getMessages());
+    }
+
+    @ParameterizedTest
+    @MethodSource("localDateTimesWithoutTimezone")
+    void givenLocalDateTimeFieldsWithoutTimezone_whenValidatingRequest_thenRejectsRequest(String documentTimeStamp, String publishedTime)
+        throws IOException {
+        ObjectNode body = dailyListBody();
+        ((ObjectNode) body.at("/court_lists/0/sittings/0")).put("sitting_at", "10:00:00Z");
+        ((ObjectNode) body.at("/document_id")).put("time_stamp", documentTimeStamp);
+        ((ObjectNode) body.at("/list_header")).put("published_time", publishedTime);
+
+        ValidationReport report = validateDailyList(body);
+
+        assertFalse(report.getMessages().isEmpty(), "Expected a validation error for date-time fields without timezone offsets");
     }
 
     @Test
@@ -201,11 +244,26 @@ class CommonPlatformDailyListOpenApiContractTest {
             Arguments.of("/crown_court/court_house_code", "code", "999"),
             Arguments.of("/court_lists/0/sittings/0", "sitting_sequence_no", "1"),
             Arguments.of("/court_lists/0/sittings/0", "sitting_at", "25:00:00"),
-            Arguments.of("/court_lists/0/sittings/0", "sitting_at", "10:00:00Z"),
+            Arguments.of("/court_lists/0/sittings/0", "sitting_at", "10:00:00"),
             Arguments.of("/court_lists/0/sittings/0", "hearings", "not-an-array"),
             Arguments.of("/court_lists/0/sittings/0/hearings/0/hearing_details", "hearing_date", "not-a-date"),
             Arguments.of(DEFENDANT_PATH + "/personal_details", "is_masked", "false"),
             Arguments.of(DEFENDANT_PATH + "/charges/0", "indictment_count_number", "1")
+        );
+    }
+
+    private static Stream<Arguments> timezoneAwareDateTimes() {
+        return Stream.of(
+            Arguments.of("2026-08-17T11:17:01.838Z", "2026-08-17T12:17:01.928+01:00"),
+            Arguments.of("2026-08-17T11:17:01+00:00", "2026-08-17T07:17:01-04:00"),
+            Arguments.of("2026-08-17T11:17:01.123+05:30", "2026-08-17T12:17:01.999-03:00")
+        );
+    }
+
+    private static Stream<Arguments> localDateTimesWithoutTimezone() {
+        return Stream.of(
+            Arguments.of("2026-08-17T11:17:01", "2026-08-17T12:17:01"),
+            Arguments.of("2026-08-17T11:17:01.838", "2026-08-17T12:17:01.928")
         );
     }
 

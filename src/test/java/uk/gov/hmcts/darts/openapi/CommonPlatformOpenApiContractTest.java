@@ -247,8 +247,10 @@ class CommonPlatformOpenApiContractTest {
 
     private static SimpleRequest.Builder createRequest(String path) throws IOException {
         if (DAILY_LIST_PATH.equals(path)) {
+            ObjectNode dailyListBody = (ObjectNode) OBJECT_MAPPER.readTree(getContentsFromFile("openapi/commonplatform-daily-list.json"));
+            ((ObjectNode) dailyListBody.at("/court_lists/0/sittings/0")).put("sitting_at", "10:00:00Z");
             return SimpleRequest.Builder.post(path).withContentType("application/json")
-                .withBody(getContentsFromFile("openapi/commonplatform-daily-list.json"));
+                .withBody(dailyListBody.toString());
         }
         return SimpleRequest.Builder.post(path).withContentType("application/json").withBody(EVENT_BODY);
     }
