@@ -1,6 +1,5 @@
 package uk.gov.hmcts.darts.audio.service;
 
-import com.azure.storage.blob.BlobClient;
 import com.azure.storage.blob.BlobServiceClient;
 import com.azure.storage.blob.models.BlobItem;
 import com.azure.storage.blob.models.ListBlobsOptions;
@@ -11,16 +10,9 @@ import org.springframework.util.StringUtils;
 import uk.gov.hmcts.darts.audio.config.AudioDiscoverySpikeConfig;
 import uk.gov.hmcts.darts.common.datamanagement.component.DataManagementAzureClientFactory;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
-import java.io.UncheckedIOException;
-import java.security.DigestInputStream;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -103,9 +95,9 @@ public class AudioDiscoverySpikeService {
             while (count < limit && iterator.hasNext()) {
                 checkInterrupted();
                 BlobItem blob = iterator.next();
-                BlobReadResult readResult = readBlob(container.getBlobClient(blob.getName()));
-                log.info("AudioDiscoverySpike run={} mode={} source={} blobPath={} bytesRead={} sha256={} readComplete=true",
-                         runId, mode, source.name(), blob.getName(), readResult.bytesRead(), readResult.sha256());
+                container.getBlobClient(blob.getName()).downloadStream(OutputStream.nullOutputStream());
+                log.info("AudioDiscoverySpike run={} mode={} source={} blobPath={} readComplete=true",
+                         runId, mode, source.name(), blob.getName());
                 count++;
             }
             log.info("AudioDiscoverySpike run={} mode={} source={} container={} count={} limitReached={} elapsedMs={} status=SUCCESS",
@@ -114,21 +106,6 @@ public class AudioDiscoverySpikeService {
             log.warn("AudioDiscoverySpike run={} mode={} source={} container={} count={} elapsedMs={} errorType={} status=FAILED",
                      runId, mode, source.name(), source.container(), count, elapsed(start), exception.getClass().getSimpleName(), exception);
             throw exception;
-        }
-    }
-
-    private BlobReadResult readBlob(BlobClient blobClient) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            long bytesRead;
-            try (InputStream inputStream = new DigestInputStream(blobClient.openInputStream(), digest)) {
-                bytesRead = inputStream.transferTo(OutputStream.nullOutputStream());
-            }
-            return new BlobReadResult(bytesRead, HexFormat.of().formatHex(digest.digest()));
-        } catch (IOException exception) {
-            throw new UncheckedIOException(exception);
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException("SHA-256 is unavailable", exception);
         }
     }
 
@@ -164,8 +141,5 @@ public class AudioDiscoverySpikeService {
             }
             prefix = prefix == null ? "" : prefix;
         }
-    }
-
-    private record BlobReadResult(long bytesRead, String sha256) {
     }
 }

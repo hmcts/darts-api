@@ -1,6 +1,7 @@
 package uk.gov.hmcts.darts.audio.service;
 
 import com.azure.core.http.rest.PagedIterable;
+import com.azure.storage.blob.BlobClient;
 import com.azure.storage.blob.BlobContainerClient;
 import com.azure.storage.blob.BlobServiceClient;
 import com.azure.storage.blob.models.BlobItem;
@@ -18,6 +19,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.darts.audio.config.AudioDiscoverySpikeConfig;
 import uk.gov.hmcts.darts.common.datamanagement.component.DataManagementAzureClientFactory;
 
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 
@@ -25,6 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -39,6 +43,8 @@ class AudioDiscoverySpikeServiceTest {
     private BlobServiceClient storage;
     @Mock
     private BlobContainerClient container;
+    @Mock
+    private BlobClient blobClient;
     @Mock
     private PagedIterable<BlobItem> blobs;
     private AudioDiscoverySpikeConfig config;
@@ -66,9 +72,15 @@ class AudioDiscoverySpikeServiceTest {
             assertThat(((ListBlobsOptions) invocation.getArgument(0)).getPrefix()).isEqualTo("2026/");
             return blobs;
         });
-        when(blobs.iterator()).thenReturn(List.of(new BlobItem()).iterator());
+        stubBlobReads("audio/cvp-sample.m4a", "abc".getBytes(StandardCharsets.UTF_8));
+        when(blobs.iterator()).thenReturn(List.of(blobItem("audio/cvp-sample.m4a")).iterator());
 
-        service.scanCvpExternal(10);
+        try (LogCaptor logs = LogCaptor.forClass(AudioDiscoverySpikeService.class)) {
+            service.scanCvpExternal(10);
+
+            assertThat(logs.getInfoLogs()).anySatisfy(message -> assertThat(message)
+                .contains("blobPath=audio/cvp-sample.m4a", "readComplete=true"));
+        }
 
         verify(factory).getBlobServiceClientWithIdentity(config.getCvpAccountUrl());
         verify(factory, never()).getBlobServiceClient(any());
@@ -99,7 +111,8 @@ class AudioDiscoverySpikeServiceTest {
             assertThat(((ListBlobsOptions) invocation.getArgument(0)).getPrefix()).isEmpty();
             return blobs;
         });
-        when(blobs.iterator()).thenReturn(java.util.Collections.nCopies(3, new BlobItem()).iterator());
+        stubBlobReads("cvp/audio.m4a", new byte[]{1, 2, 3});
+        when(blobs.iterator()).thenReturn(java.util.Collections.nCopies(3, blobItem("cvp/audio.m4a")).iterator());
 
         try (LogCaptor logs = LogCaptor.forClass(AudioDiscoverySpikeService.class)) {
             service.scanCvp(1);
@@ -118,7 +131,8 @@ class AudioDiscoverySpikeServiceTest {
             assertThat(((ListBlobsOptions) invocation.getArgument(0)).getPrefix()).isEmpty();
             return blobs;
         });
-        when(blobs.iterator()).thenReturn(java.util.Collections.nCopies(3, new BlobItem()).iterator());
+        stubBlobReads("car/audio.m4a", new byte[]{1, 2, 3});
+        when(blobs.iterator()).thenReturn(java.util.Collections.nCopies(3, blobItem("car/audio.m4a")).iterator());
 
         try (LogCaptor logs = LogCaptor.forClass(AudioDiscoverySpikeService.class)) {
             service.scanCar(1);
@@ -136,7 +150,8 @@ class AudioDiscoverySpikeServiceTest {
         var failure = new IllegalStateException("CAR unavailable");
         when(container.listBlobs(any(ListBlobsOptions.class), any(Duration.class)))
             .thenReturn(blobs).thenThrow(failure);
-        when(blobs.iterator()).thenReturn(List.of(new BlobItem()).iterator());
+        stubBlobReads("cvp/audio.m4a", new byte[]{1, 2, 3});
+        when(blobs.iterator()).thenReturn(List.of(blobItem("cvp/audio.m4a")).iterator());
 
         try (LogCaptor logs = LogCaptor.forClass(AudioDiscoverySpikeService.class)) {
             assertThatThrownBy(() -> service.scan(true, true, 10)).isSameAs(failure);
@@ -164,7 +179,8 @@ class AudioDiscoverySpikeServiceTest {
         when(factory.getBlobServiceClient("test-connection")).thenReturn(storage);
         when(factory.getBlobContainerClient(name, storage)).thenReturn(container);
         when(container.listBlobs(any(ListBlobsOptions.class), any(Duration.class))).thenReturn(blobs);
-        java.util.Iterator<BlobItem> iterator = List.of(new BlobItem(), new BlobItem()).iterator();
+        stubBlobReads("audio.m4a", new byte[]{1, 2, 3});
+        java.util.Iterator<BlobItem> iterator = List.of(blobItem("audio.m4a"), blobItem("audio.m4a")).iterator();
         when(blobs.iterator()).thenReturn(iterator);
         service.scan(cvp, car, 1);
         assertThat(iterator.hasNext()).isFalse();
@@ -190,9 +206,23 @@ class AudioDiscoverySpikeServiceTest {
             assertThat(((ListBlobsOptions) invocation.getArgument(0)).getPrefix()).isEmpty();
             return blobs;
         });
-        when(blobs.iterator()).thenAnswer(invocation -> List.of(new BlobItem()).iterator());
+        stubBlobReads("audio.m4a", new byte[]{1, 2, 3});
+        when(blobs.iterator()).thenAnswer(invocation -> List.of(blobItem("audio.m4a")).iterator());
         service.scan(true, true, 10);
         verify(factory).getBlobContainerClient("cvp", storage);
         verify(factory).getBlobContainerClient("car", storage);
+    }
+
+    private void stubBlobReads(String blobName, byte[] content) {
+        when(container.getBlobClient(blobName)).thenReturn(blobClient);
+        doAnswer(invocation -> {
+            OutputStream outputStream = invocation.getArgument(0);
+            outputStream.write(content);
+            return null;
+        }).when(blobClient).downloadStream(any(OutputStream.class));
+    }
+
+    private BlobItem blobItem(String name) {
+        return new BlobItem().setName(name);
     }
 }
