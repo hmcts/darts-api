@@ -37,7 +37,7 @@ public class FindFilesFromCvpOrCarServiceImpl implements FindFilesFromCvpOrCarSe
                 return newLastRun;
             });
         Instant lastSuccessfulRunTime = lastRun.getLastSuccessfulRunTimestampUtc();
-        log.info("Job={}, container={}, storageAccount={}, current time UTC is {}, last successful run time UTC is {}, and batch size is {}",
+        log.info("Job={}, container={}, storageAccount={}, current time UTC is {}, last successful run time UTC is {}, and batch size is {}.",
                  jobName, containerName, storageAccountName,
                  jobStartTime,
                  lastSuccessfulRunTime == null ? "none" : lastSuccessfulRunTime,
