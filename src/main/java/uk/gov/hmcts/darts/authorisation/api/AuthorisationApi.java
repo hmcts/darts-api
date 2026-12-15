@@ -25,6 +25,4 @@ public interface AuthorisationApi {
 
     List<Integer> getListOfCourthouseIdsUserHasAccessTo();
 
-    boolean userHasAdminRole();
-
 }

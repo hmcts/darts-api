@@ -141,10 +141,7 @@ public class CaseServiceImpl implements CaseService {
             throw new DartsApiException(CaseApiError.HEARINGS_NOT_ACTUAL);
         }
         List<CourtCaseEntity> linkedCases = LinkedCaseMapper.mapLinkedCases(caseEntity, caseLinkedCaseService.getLinkedCases(caseEntity));
-
-        if (!authorisationApi.userHasAdminRole()) {
-            linkedCases = linkedCases.stream().filter(courtCase -> !courtCase.getHearings().isEmpty()).toList();
-        }
+        linkedCases = linkedCases.stream().filter(this::hasActualHearing).toList();
 
         return casesMapper.mapToSingleCase(caseEntity, linkedCases, getCourthouseIdsUserHasAccessTo());
     }
@@ -199,13 +196,10 @@ public class CaseServiceImpl implements CaseService {
         List<HearingEntity> hearings = hearingRepository.findByIsActualCaseIds(caseIds);
         List<CourtCaseEntity> courtCases = getCourtCases(hearings);
         List<CaseLinkedCaseEntity> linkedCaseEntities = caseLinkedCaseService.getLinkedCasesByCourtCases(courtCases);
-
-        if (!authorisationApi.userHasAdminRole()) {
-            linkedCaseEntities = linkedCaseEntities.stream()
-                .filter(linkedCaseEntity -> !linkedCaseEntity.getCourtCase1().getHearings().isEmpty()
-                    && !linkedCaseEntity.getCourtCase2().getHearings().isEmpty())
-                .toList();
-        }
+        linkedCaseEntities = linkedCaseEntities.stream()
+            .filter(linkedCaseEntity -> hasActualHearing(linkedCaseEntity.getCourtCase1())
+                && hasActualHearing(linkedCaseEntity.getCourtCase2()))
+            .toList();
 
         return AdvancedSearchResponseMapper.mapResponse(hearings, linkedCaseEntities, getCourthouseIdsUserHasAccessTo());
     }
@@ -217,6 +211,10 @@ public class CaseServiceImpl implements CaseService {
             courtCasesById.putIfAbsent(courtCase.getId(), courtCase);
         }
         return new ArrayList<>(courtCasesById.values());
+    }
+
+    private boolean hasActualHearing(CourtCaseEntity courtCase) {
+        return courtCase.getHearings().stream().anyMatch(HearingEntity::getHearingIsActual);
     }
 
     @Transactional

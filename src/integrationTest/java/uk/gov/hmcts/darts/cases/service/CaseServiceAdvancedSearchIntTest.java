@@ -26,6 +26,7 @@ import uk.gov.hmcts.darts.testutils.IntegrationBase;
 
 import java.io.IOException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -265,7 +266,7 @@ class CaseServiceAdvancedSearchIntTest extends IntegrationBase {
     }
 
     @Test
-    void advancedSearch_shouldExcludeLinkedCaseWithoutHearings_whenUserIsNotAdmin() {
+    void advancedSearch_shouldExcludeLinkedCase_whenLinkedCaseHasNoHearings() {
         CourtCaseEntity searchableCase = getCourtCase("LinkedCase02", "CARDIFF");
         CourtCaseEntity linkedCaseWithoutHearings = createCaseWithoutHearings("LinkedCaseWithoutHearings");
         dartsDatabase.save(createLinkedCase(searchableCase, linkedCaseWithoutHearings));
@@ -285,23 +286,23 @@ class CaseServiceAdvancedSearchIntTest extends IntegrationBase {
     }
 
     @Test
-    void advancedSearch_shouldReturnLinkedCaseWithoutHearings_whenUserIsAdmin() {
+    void advancedSearch_shouldExcludeLinkedCase_whenLinkedCaseOnlyHasNonActualHearings() {
         CourtCaseEntity searchableCase = getCourtCase("LinkedCase02", "CARDIFF");
-        CourtCaseEntity linkedCaseWithoutHearings = createCaseWithoutHearings("LinkedCaseWithoutHearings");
-        dartsDatabase.save(createLinkedCase(searchableCase, linkedCaseWithoutHearings));
+        CourtCaseEntity linkedCaseWithNonActualHearing = createCaseWithNonActualHearing("LinkedCaseWithNonActualHearing");
+        dartsDatabase.save(createLinkedCase(searchableCase, linkedCaseWithNonActualHearing));
 
         GetCasesSearchRequest request = GetCasesSearchRequest.builder()
             .caseNumber("LinkedCase02")
             .build();
 
-        setupUserAccountSecurityGroup(SecurityRoleEnum.SUPER_ADMIN, linkedCasesCourthouse);
+        setupUserAccountSecurityGroup(APPROVER, linkedCasesCourthouse);
 
         List<AdvancedSearchResult> resultList = service.advancedSearch(request);
 
         assertThat(resultList).hasSize(1);
         assertThat(resultList.getFirst().getLinkedCases())
             .extracting(linkedCase -> linkedCase.getCaseNumber())
-            .containsExactlyInAnyOrder("LinkedCase01", "LinkedCaseWithoutHearings");
+            .containsExactly("LinkedCase01");
     }
 
     @Test
@@ -651,6 +652,12 @@ class CaseServiceAdvancedSearchIntTest extends IntegrationBase {
 
     private CourtCaseEntity createCaseWithoutHearings(String caseNumber) {
         return dartsDatabase.createCase("CARDIFF", caseNumber);
+    }
+
+    private CourtCaseEntity createCaseWithNonActualHearing(String caseNumber) {
+        HearingEntity hearing = dartsDatabase.createHearing("CARDIFF", "NON-ACTUAL-HEARING", caseNumber, LocalDateTime.now());
+        hearing.setHearingIsActual(false);
+        return dartsDatabase.save(hearing).getCourtCase();
     }
 
     private AdvancedSearchResult getResultByCaseNumber(List<AdvancedSearchResult> resultList, String caseNumber) {
