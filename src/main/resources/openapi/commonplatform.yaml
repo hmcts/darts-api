@@ -74,7 +74,7 @@ paths:
                       sittings:
                         - court_room_number: '1'
                           sitting_sequence_no: 1
-                          sitting_at: '10:00:00'
+sitting_at: '10:00:00Z'
                           sitting_priority: T
                           judiciary:
                             - citizen_name_forename: Judge
