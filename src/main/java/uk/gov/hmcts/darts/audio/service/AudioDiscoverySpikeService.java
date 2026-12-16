@@ -56,12 +56,18 @@ public class AudioDiscoverySpikeService {
     }
 
     public void scanCvpExternal(int batchSize) {
-        validateSettings(config.getCvpAccountUrl(), batchSize);
+        String accountUrl = config.getCvpAccountUrl();
+        validateSettings(accountUrl, batchSize);
         if (!StringUtils.hasText(config.getCvpPrefix())) {
             throw new IllegalArgumentException("Configure the external CVP prefix");
         }
-        run("CVP_EXTERNAL", List.of(new Source("CVP_EXTERNAL", config.getCvpSourceContainer(), config.getCvpPrefix(), true)),
-            () -> factory.getBlobServiceClientWithIdentity(config.getCvpAccountUrl()), batchSize);
+        run("CVP_EXTERNAL", List.of(
+            new Source(accountUrl, config.getCvpSourceContainer(), config.getCvpPrefix(), true),
+            new Source(accountUrl, "crime-car-recordings", "", true)),
+            () -> factory.getBlobServiceClientWithIdentity(accountUrl), batchSize);
+        if (!StringUtils.hasText(config.getCvpPrefix())) {
+            throw new IllegalArgumentException("Configure the external CVP prefix");
+        }
     }
 
     private void run(String mode, List<Source> sources, Supplier<BlobServiceClient> storage, int batchSize) {
