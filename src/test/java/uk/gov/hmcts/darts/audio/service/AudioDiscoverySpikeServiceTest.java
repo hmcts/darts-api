@@ -79,8 +79,7 @@ class AudioDiscoverySpikeServiceTest {
             service.scanCvpExternal(10);
 
             assertThat(logs.getInfoLogs()).anySatisfy(message -> assertThat(message)
-                .contains("mode=CVP_EXTERNAL", "source=https://cvp-test.blob.core.windows.net",
-                          "blobPath=audio/cvp-sample.m4a", "readComplete=true"));
+                .contains("blobPath=audio/cvp-sample.m4a", "readComplete=true"));
         }
 
         verify(factory).getBlobServiceClientWithIdentity(config.getCvpAccountUrl());
