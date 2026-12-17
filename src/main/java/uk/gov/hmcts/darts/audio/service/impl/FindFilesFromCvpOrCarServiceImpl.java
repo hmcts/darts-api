@@ -29,10 +29,10 @@ public class FindFilesFromCvpOrCarServiceImpl implements FindFilesFromCvpOrCarSe
 
     @Override
     @Transactional
-    public void findFiles(String storageAccountUrl, String containerName, String jobName, int batchSize) {
+    public void findFiles(String storageAccountName, String containerName, String jobName, int batchSize) {
         log.info("Job={}, container={}, storageAccount={}, and batch size is {}.",
-                 jobName, containerName, storageAccountUrl, batchSize);
-        if (StringUtils.isBlank(storageAccountUrl)) {
+                 jobName, containerName, storageAccountName, batchSize);
+        if (StringUtils.isBlank(storageAccountName)) {
             throw new IllegalArgumentException("Storage account name must be configured");
         }
         if (StringUtils.isBlank(containerName)) {
@@ -47,18 +47,18 @@ public class FindFilesFromCvpOrCarServiceImpl implements FindFilesFromCvpOrCarSe
             });
         Instant lastSuccessfulRunTime = lastRun.getLastSuccessfulRunTimestampUtc();
         log.info("Job={}, container={}, storageAccount={}, current time UTC is {}, last successful run time UTC is {}, and batch size is {}.",
-                 jobName, containerName, storageAccountUrl,
+                 jobName, containerName, storageAccountName,
                  jobStartTime,
                  lastSuccessfulRunTime == null ? "none" : lastSuccessfulRunTime,
                  batchSize);
 
-        // lines 56 to 62 are temporarily proving that we can connect to the blob store and will be replaced by the find files logic
+        String storageAccountUrl = "https://" + storageAccountName + ".blob.core.windows.net";
         BlobServiceClient blobServiceClient = dataManagementAzureClientFactory.getBlobServiceClientWithIdentity(storageAccountUrl);
         BlobContainerClient blobContainerClient = dataManagementAzureClientFactory.getBlobContainerClient(containerName, blobServiceClient);
         ListBlobsOptions options = new ListBlobsOptions().setMaxResultsPerPage(batchSize);
         for (BlobItem blobItem : blobContainerClient.listBlobs(options, Duration.ofSeconds(30))) {
             log.info("Job={}, container={}, storageAccount={}, found file={}",
-                     jobName, containerName, storageAccountUrl, blobItem.getName());
+                     jobName, containerName, storageAccountName, blobItem.getName());
         }
 
         lastRun.setLastSuccessfulRunTimestampUtc(jobStartTime);

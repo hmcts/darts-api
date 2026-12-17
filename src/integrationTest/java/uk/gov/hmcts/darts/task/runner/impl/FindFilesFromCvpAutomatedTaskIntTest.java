@@ -1,5 +1,10 @@
 package uk.gov.hmcts.darts.task.runner.impl;
 
+import com.azure.core.http.rest.PagedIterable;
+import com.azure.storage.blob.BlobContainerClient;
+import com.azure.storage.blob.BlobServiceClient;
+import com.azure.storage.blob.models.BlobItem;
+import com.azure.storage.blob.models.ListBlobsOptions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,6 +18,7 @@ import org.springframework.scheduling.support.CronExpression;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.annotation.Transactional;
+import uk.gov.hmcts.darts.common.datamanagement.component.DataManagementAzureClientFactory;
 import uk.gov.hmcts.darts.common.entity.AutomatedTaskEntity;
 import uk.gov.hmcts.darts.common.entity.JobLastSuccessfulRunTimeEntity;
 import uk.gov.hmcts.darts.common.repository.AutomatedTaskRepository;
@@ -27,13 +33,16 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.Collections;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.same;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -59,6 +68,9 @@ class FindFilesFromCvpAutomatedTaskIntTest extends PostgresIntegrationBase {
     @MockitoBean
     private Clock clock;
 
+    @MockitoBean
+    private DataManagementAzureClientFactory dataManagementAzureClientFactory;
+
     @BeforeEach
     void setupConfig() {
         config.setContainerName("crime-recordings");
@@ -69,6 +81,19 @@ class FindFilesFromCvpAutomatedTaskIntTest extends PostgresIntegrationBase {
     void setUpClock() {
         when(clock.instant()).thenReturn(NOW_UTC_TIME);
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);
+    }
+
+    @BeforeEach
+    @SuppressWarnings("unchecked")
+    void setUpBlobListing() {
+        BlobServiceClient blobServiceClient = mock(BlobServiceClient.class);
+        BlobContainerClient blobContainerClient = mock(BlobContainerClient.class);
+        PagedIterable<BlobItem> blobItems = mock(PagedIterable.class);
+
+        when(dataManagementAzureClientFactory.getBlobServiceClientWithIdentity(any())).thenReturn(blobServiceClient);
+        when(dataManagementAzureClientFactory.getBlobContainerClient(any(), same(blobServiceClient))).thenReturn(blobContainerClient);
+        when(blobContainerClient.listBlobs(any(ListBlobsOptions.class), any(Duration.class))).thenReturn(blobItems);
+        when(blobItems.iterator()).thenReturn(Collections.emptyIterator());
     }
 
     @AfterEach
