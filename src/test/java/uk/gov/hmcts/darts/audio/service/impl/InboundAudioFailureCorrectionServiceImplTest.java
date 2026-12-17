@@ -83,7 +83,7 @@ class InboundAudioFailureCorrectionServiceImplTest {
     }
 
     @Test
-    void correctAudioFailure_restoresBlobVersionAndResetsUnstructuredEodAttempts_whenFailedEodHasExternalLocation() {
+    void correctAudioFailure_shouldRestoreBlobVersionAndResetUnstructuredEodAttempts_whenFailedUnstructuredEodHasExternalLocation() {
         ExternalObjectDirectoryEntity failedUnstructuredEod = createExternalObjectDirectory(123L, "audio-blob-id");
         when(externalObjectDirectoryRepository.findFailedAudiosWithMaxAttempts(isUnstructuredLocation(),
                                                                                isFailureStatus(),
@@ -109,7 +109,7 @@ class InboundAudioFailureCorrectionServiceImplTest {
     }
 
     @Test
-    void correctAudioFailure_doesNotRestoreBlobVersion_whenFailedEodHasNoExternalLocation() {
+    void correctAudioFailure_shouldNotRestoreBlobVersionOrResetAttempts_whenFailedUnstructuredEodHasNoExternalLocation() {
         ExternalObjectDirectoryEntity failedEod = createExternalObjectDirectory(123L, null);
         when(externalObjectDirectoryRepository.findFailedAudiosWithMaxAttempts(any(ExternalLocationTypeEntity.class),
                                                                                any(ObjectRecordStatusEntity.class),
@@ -126,7 +126,7 @@ class InboundAudioFailureCorrectionServiceImplTest {
     }
 
     @Test
-    void correctAudioFailure_doesNotRestoreOrUpdateEods_whenMatchingInboundEodIsMissing() {
+    void correctAudioFailure_shouldNotRestoreBlobOrResetAttempts_whenMatchingInboundEodDoesNotExist() {
         ExternalObjectDirectoryEntity failedEod = createExternalObjectDirectory(123L, "audio-blob-id");
         when(externalObjectDirectoryRepository.findFailedAudiosWithMaxAttempts(any(ExternalLocationTypeEntity.class),
                                                                                any(ObjectRecordStatusEntity.class),
@@ -146,7 +146,7 @@ class InboundAudioFailureCorrectionServiceImplTest {
     }
 
     @Test
-    void correctAudioFailure_continuesProcessing_whenRestoreBlobVersionThrowsException() {
+    void correctAudioFailure_shouldContinueProcessingRemainingEods_whenBlobRestoreFails() {
         ExternalObjectDirectoryEntity failedEod = createExternalObjectDirectory(123L, "audio-blob-id");
         ExternalObjectDirectoryEntity recoverableEod = createExternalObjectDirectory(456L, "next-audio-blob-id");
         when(externalObjectDirectoryRepository.findFailedAudiosWithMaxAttempts(any(ExternalLocationTypeEntity.class),

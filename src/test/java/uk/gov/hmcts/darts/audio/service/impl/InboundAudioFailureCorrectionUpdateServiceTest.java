@@ -26,7 +26,7 @@ class InboundAudioFailureCorrectionUpdateServiceTest {
     private InboundAudioFailureCorrectionUpdateService service;
 
     @Test
-    void resetUnstructuredTransferAttempts_updatesUnstructuredEod() {
+    void resetUnstructuredTransferAttempts_shouldSetAttemptsToZero_whenInvoked() {
         service.resetUnstructuredTransferAttempts(EOD_ID, USER_ID);
 
         verify(externalObjectDirectoryRepository).updateEodTransferAttemptsWhereIdIn(
@@ -37,7 +37,7 @@ class InboundAudioFailureCorrectionUpdateServiceTest {
     }
 
     @Test
-    void resetUnstructuredTransferAttempts_isTransactional() throws NoSuchMethodException {
+    void resetUnstructuredTransferAttempts_shouldBeTransactional() throws NoSuchMethodException {
         assertThat(InboundAudioFailureCorrectionUpdateService.class.getMethod(
             "resetUnstructuredTransferAttempts", Long.class, Integer.class
         )

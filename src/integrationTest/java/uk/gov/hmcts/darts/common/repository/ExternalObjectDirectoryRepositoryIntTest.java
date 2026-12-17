@@ -1167,7 +1167,8 @@ class ExternalObjectDirectoryRepositoryIntTest extends PostgresIntegrationBase {
     }
 
     @Test
-    void existsByMediaAndExternalLocationTypeAndExternalLocation_ReturnsTrueForMatchingInboundEod() throws InvocationTargetException, NoSuchMethodException,
+    void existsByMediaAndExternalLocationTypeAndExternalLocation_shouldReturnTrue_whenMatchingInboundEodExists()
+        throws InvocationTargetException, NoSuchMethodException,
         IllegalAccessException {
         ExternalObjectDirectoryEntity inboundEod = externalObjectDirectoryStub.generateWithStatusAndMediaLocation(
             ExternalLocationTypeEnum.INBOUND, ObjectRecordStatusEnum.STORED, 1, Optional.empty()
@@ -1182,7 +1183,8 @@ class ExternalObjectDirectoryRepositoryIntTest extends PostgresIntegrationBase {
 
     @Transactional
     @Test
-    void updateEodTransferAttemptsWhereIdIn_PreservesFailureStatus() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException {
+    void updateEodTransferAttemptsWhereIdIn_shouldPreserveFailureStatusAndResetAttempts_whenUpdatingFailedUnstructuredEod()
+        throws InvocationTargetException, NoSuchMethodException, IllegalAccessException {
         ExternalObjectDirectoryEntity unstructuredEod = externalObjectDirectoryStub.generateWithStatusAndMediaLocation(
             ExternalLocationTypeEnum.UNSTRUCTURED, ObjectRecordStatusEnum.FAILURE, 1, Optional.empty()
         ).getFirst();
