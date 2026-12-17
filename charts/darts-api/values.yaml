@@ -134,6 +134,7 @@ java:
     CLOSE_EVENT_HANDLER: StopAndCloseHandler
     CRON_EXPRESSION_PREVIEW_COUNT: 10
     ARM_API_VERSION: v5_2
+    AUDIO_SPIKE_CVP_ACCOUNT_URL: https://cvprecordingsstgpexipsa.blob.core.windows.net
 
 function:
   scaleType: Job
