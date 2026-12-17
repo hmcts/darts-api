@@ -16,7 +16,7 @@ VALUES (nextval('aut_seq'), 'AudioSpikeCvp', 'DMA-16 List all inbound blobs with
 
 INSERT INTO user_account (usr_id, user_name, user_email_address, description, created_ts, last_modified_ts,
                           last_modified_by, created_by, is_system_user, is_active, user_full_name)
-VALUES (-58, 'system_AudioSpikeCvpAutomatedTask', 'system_AudioSpikeCvpAutomatedTask@hmcts.net', 'DMA-16 spike system user',
+VALUES (-59, 'system_AudioSpikeCvpAutomatedTask', 'system_AudioSpikeCvpAutomatedTask@hmcts.net', 'DMA-16 spike system user',
         current_timestamp, current_timestamp, 0, 0, true, true, 'system_AudioSpikeCvpAutomatedTask');
 
 INSERT INTO automated_task (aut_id, task_name, task_description, cron_expression, cron_editable, batch_size,
@@ -26,6 +26,6 @@ VALUES (nextval('aut_seq'), 'AudioSpikeCombinedFaulty', 'DMA-16 List nonexistent
 
 INSERT INTO user_account (usr_id, user_name, user_email_address, description, created_ts, last_modified_ts,
                           last_modified_by, created_by, is_system_user, is_active, user_full_name)
-VALUES (-59, 'system_AudioSpikeCombinedFaultyAutomatedTask', 'system_AudioSpikeCombinedFaultyAutomatedTask@hmcts.net', 'DMA-16 spike system user',
+VALUES (-60, 'system_AudioSpikeCombinedFaultyAutomatedTask', 'system_AudioSpikeCombinedFaultyAutomatedTask@hmcts.net', 'DMA-16 spike system user',
         current_timestamp, current_timestamp, 0, 0, true, true, 'system_AudioSpikeCombinedFaultyAutomatedTask');
 
