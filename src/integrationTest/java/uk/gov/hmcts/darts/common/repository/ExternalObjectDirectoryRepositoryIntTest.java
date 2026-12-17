@@ -1171,7 +1171,7 @@ class ExternalObjectDirectoryRepositoryIntTest extends PostgresIntegrationBase {
         throws InvocationTargetException, NoSuchMethodException,
         IllegalAccessException {
         ExternalObjectDirectoryEntity inboundEod = externalObjectDirectoryStub.generateWithStatusAndMediaLocation(
-            ExternalLocationTypeEnum.INBOUND, ObjectRecordStatusEnum.STORED, 1, Optional.empty()
+            ExternalLocationTypeEnum.INBOUND, STORED, 1, Optional.empty()
         ).getFirst();
 
         boolean result = externalObjectDirectoryRepository.existsByMediaAndExternalLocationTypeAndExternalLocation(
