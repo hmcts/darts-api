@@ -1,5 +1,11 @@
 # darts-api
 
+## Development skills
+
+Follow the [skills setup guide](skills/README.md) to use shared DARTS workflows with Codex or GitHub Copilot on macOS and Linux.
+It covers local setup, checking that an agent can use a skill, keeping shared skills up to date, and
+[continuing a subject across developers and sessions](skills/README.md#continue-a-subject-across-sessions).
+
 # Modernised DARTS SwaggerUI
 
 * To View the embedded Swagger UI in Github Pages: https://hmcts.github.io/darts-api/
