@@ -32,8 +32,8 @@ class AudioSpikeTasksIntTest extends PostgresIntegrationBase {
 
     @ParameterizedTest
     @CsvSource({
-        "AudioSpikeCvp,-58", "AudioSpikeCvpExternal,-55", "AudioSpikeCar,-56",
-        "AudioSpikeCombined,-57"
+        "AudioSpikeCvp,-59", "AudioSpikeCvpExternal,-56", "AudioSpikeCar,-57",
+        "AudioSpikeCombined,-58"
     })
     @Transactional
     void findByTaskName_returnsDisabledTaskAndSystemUser_whenMigrationApplied(String taskName, int userId) {
