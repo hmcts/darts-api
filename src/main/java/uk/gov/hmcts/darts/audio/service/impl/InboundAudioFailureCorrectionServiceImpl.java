@@ -34,35 +34,46 @@ public class InboundAudioFailureCorrectionServiceImpl implements InboundAudioFai
     public void correctAudioFailure(int batchSize) {
         log.info("Correcting failed unstructured EODs for inbound audio using batch size {}", batchSize);
 
-        List<ExternalObjectDirectoryEntity> failedEods = externalObjectDirectoryRepository.findFailedAudiosWithMaxAttempts(
+        List<ExternalObjectDirectoryEntity> failedEodsInUnstructured = externalObjectDirectoryRepository.findFailedAudiosWithMaxAttempts(
             EodHelper.unstructuredLocation(),
             EodHelper.failureStatus(),
             MAX_ATTEMPTS,
             Limit.of(batchSize)
         );
 
-        log.info("Total number of failed unstructured EODs {} out of a batch size {}", failedEods.size(), batchSize);
+        log.info("Total number of failed unstructured EODs {} out of a batch size {}", failedEodsInUnstructured.size(), batchSize);
 
         var userAccount = userIdentity.getUserAccount();
 
-        for (ExternalObjectDirectoryEntity eod : failedEods) {
+        for (ExternalObjectDirectoryEntity eod : failedEodsInUnstructured) {
             try {
-                restoreAudioLocation(eod, userAccount);
+                restoreInboundBlobForFailedUnstructuredEod(eod, userAccount);
             } catch (Exception ex) {
                 log.error("Failed to correct inbound audio file with EOD ID: {}.", eod.getId(), ex);
             }
         }
     }
 
-    private void restoreAudioLocation(ExternalObjectDirectoryEntity eod, UserAccountEntity userAccount) {
-        if (nonNull(eod.getExternalLocation())) {
-            log.info("Restoring audio file with EOD ID: {} to original location: {}", eod.getId(), eod.getExternalLocation());
-            String inboundExternalLocation = eod.getExternalLocation();
-            dataManagementService.restoreBlobVersion(dataManagementConfiguration.getInboundContainerName(), inboundExternalLocation);
-            inboundAudioFailureCorrectionUpdateService.markEodAsStored(eod.getId(), userAccount.getId());
-            log.info("Restored audio file with EOD ID: {} to original location: {}", eod.getId(), eod.getExternalLocation());
-        } else {
-            log.warn("EOD ID: {} has no external location to restore.", eod.getId());
+    private void restoreInboundBlobForFailedUnstructuredEod(ExternalObjectDirectoryEntity unstructuredEod, UserAccountEntity userAccount) {
+        if (!nonNull(unstructuredEod.getExternalLocation())) {
+            log.warn("EOD ID: {} has no blob external location to restore.", unstructuredEod.getId());
+            return;
         }
+
+        String blobExternalLocation = unstructuredEod.getExternalLocation();
+        boolean matchingInboundEodExists = externalObjectDirectoryRepository.existsByMediaAndExternalLocationTypeAndExternalLocation(
+            unstructuredEod.getMedia(), EodHelper.inboundLocation(), blobExternalLocation
+        );
+
+        if (!matchingInboundEodExists) {
+            log.warn("No matching inbound EOD found for failed unstructured EOD ID: {} and external location: {}",
+                     unstructuredEod.getId(), blobExternalLocation);
+            return;
+        }
+
+        log.info("Restoring inbound audio and resetting transfer attempts for failed unstructured EOD ID: {} from location: {}",
+                 unstructuredEod.getId(), blobExternalLocation);
+        dataManagementService.restoreBlobVersion(dataManagementConfiguration.getInboundContainerName(), blobExternalLocation);
+        inboundAudioFailureCorrectionUpdateService.resetUnstructuredTransferAttempts(unstructuredEod.getId(), userAccount.getId());
     }
 }

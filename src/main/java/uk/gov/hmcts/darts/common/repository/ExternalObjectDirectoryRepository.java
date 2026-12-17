@@ -175,6 +175,10 @@ public interface ExternalObjectDirectoryRepository extends JpaRepository<Externa
     List<ExternalObjectDirectoryEntity> findByMediaAndExternalLocationType(MediaEntity media,
                                                                            ExternalLocationTypeEntity externalLocationType);
 
+    boolean existsByMediaAndExternalLocationTypeAndExternalLocation(
+        MediaEntity media, ExternalLocationTypeEntity externalLocationType, String externalLocation
+    );
+
     @Query(
         """
             SELECT eod FROM ExternalObjectDirectoryEntity eod
@@ -677,6 +681,18 @@ public interface ExternalObjectDirectoryRepository extends JpaRepository<Externa
     )
     void updateEodStatusAndTransferAttemptsWhereIdIn(ObjectRecordStatusEntity newStatus, Integer transferAttempts, Integer currentUser,
                                                      List<Long> idsToUpdate);
+
+    @Modifying(clearAutomatically = true)
+    @Query(
+        """
+            update ExternalObjectDirectoryEntity eod
+            set eod.transferAttempts = :transferAttempts,
+                eod.lastModifiedById = :currentUser,
+                eod.lastModifiedDateTime = current_timestamp
+            where eod.id in :idsToUpdate
+            """
+    )
+    void updateEodTransferAttemptsWhereIdIn(Integer transferAttempts, Integer currentUser, List<Long> idsToUpdate);
 
     @Query(
         """
