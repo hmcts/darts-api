@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import uk.gov.hmcts.darts.authorisation.component.UserIdentity;
+import uk.gov.hmcts.darts.common.entity.CaseLinkedCaseEntity;
 import uk.gov.hmcts.darts.common.entity.CourtCaseEntity;
 import uk.gov.hmcts.darts.common.entity.HearingEntity;
 import uk.gov.hmcts.darts.common.entity.UserAccountEntity;
@@ -171,6 +172,26 @@ class CaseControllerGetCaseByIdTest extends IntegrationBase {
         setupData();
         mockMvc.perform(get(endpointUrl, 25))
             .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getCasesById_shouldExcludeLinkedCases_whenLinkedCasesHaveNoActualHearings() throws Exception {
+        setupData();
+        HearingEntity nonActualHearing = dartsDatabase.createHearing(
+            SOME_COURTHOUSE, "non-actual-courtroom", "linked-case", DateConverterUtil.toLocalDateTime(SOME_DATE_TIME));
+        nonActualHearing.setHearingIsActual(false);
+        dartsDatabase.save(nonActualHearing);
+
+        CaseLinkedCaseEntity linkedCase = new CaseLinkedCaseEntity();
+        linkedCase.setCourtCase1(hearingEntity.getCourtCase());
+        linkedCase.setCourtCase2(nonActualHearing.getCourtCase());
+        linkedCase.setCreatedById(0);
+        linkedCase.setLastModifiedById(0);
+        dartsDatabase.save(linkedCase);
+
+        mockMvc.perform(get(endpointUrl, hearingEntity.getCourtCase().getId()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.linked_cases").doesNotExist());
     }
 
     private Integer getCaseId(String caseNumber, String courthouse) {
