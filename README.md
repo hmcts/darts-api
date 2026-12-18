@@ -9,7 +9,7 @@
 * The application [swagger-ui](http://localhost:4550/swagger-ui/index.html) can be used for "Try it out" functionality using the Authorization Button Padlock
   and presenting a valid access token (JWT).
 
-# Building and deploying the application
+# Building and deploying the application 
 
 ## Prerequisites
 
