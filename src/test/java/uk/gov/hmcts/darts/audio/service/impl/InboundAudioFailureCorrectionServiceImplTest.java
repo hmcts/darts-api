@@ -11,6 +11,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import uk.gov.hmcts.darts.authorisation.component.UserIdentity;
 import uk.gov.hmcts.darts.common.entity.ExternalLocationTypeEntity;
 import uk.gov.hmcts.darts.common.entity.ExternalObjectDirectoryEntity;
+import uk.gov.hmcts.darts.common.entity.MediaEntity;
 import uk.gov.hmcts.darts.common.entity.ObjectRecordStatusEntity;
 import uk.gov.hmcts.darts.common.entity.UserAccountEntity;
 import uk.gov.hmcts.darts.common.enums.ExternalLocationTypeEnum;
@@ -27,6 +28,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -60,11 +62,16 @@ class InboundAudioFailureCorrectionServiceImplTest {
         inboundLocation.setId(ExternalLocationTypeEnum.INBOUND.getId());
         inboundLocation.setDescription(ExternalLocationTypeEnum.INBOUND.name());
 
+        ExternalLocationTypeEntity unstructuredLocation = new ExternalLocationTypeEntity();
+        unstructuredLocation.setId(ExternalLocationTypeEnum.UNSTRUCTURED.getId());
+        unstructuredLocation.setDescription(ExternalLocationTypeEnum.UNSTRUCTURED.name());
+
         ObjectRecordStatusEntity failureStatus = new ObjectRecordStatusEntity();
         failureStatus.setId(ObjectRecordStatusEnum.FAILURE.getId());
         failureStatus.setDescription(ObjectRecordStatusEnum.FAILURE.name());
 
         ReflectionTestUtils.setField(EodHelper.class, "inboundLocation", inboundLocation);
+        ReflectionTestUtils.setField(EodHelper.class, "unstructuredLocation", unstructuredLocation);
         ReflectionTestUtils.setField(EodHelper.class, "failureStatus", failureStatus);
 
         UserAccountEntity userAccount = new UserAccountEntity();
@@ -73,24 +80,33 @@ class InboundAudioFailureCorrectionServiceImplTest {
     }
 
     @Test
-    void correctAudioFailure_restoresBlobVersionAndUpdatesEodStatus_whenFailedEodHasExternalLocation() {
-        ExternalObjectDirectoryEntity failedEod = createExternalObjectDirectory(123L, "audio-blob-id");
-        when(externalObjectDirectoryRepository.findFailedAudiosWithMaxAttempts(any(ExternalLocationTypeEntity.class),
-                                                                               any(ObjectRecordStatusEntity.class),
+    void correctAudioFailure_shouldRestoreBlobVersionAndResetUnstructuredEodAttempts_whenFailedUnstructuredEodHasExternalLocation() {
+        ExternalObjectDirectoryEntity failedUnstructuredEod = createExternalObjectDirectory(123L, "audio-blob-id");
+        when(externalObjectDirectoryRepository.findFailedAudiosWithMaxAttempts(isUnstructuredLocation(),
+                                                                               isFailureStatus(),
                                                                                eq(InboundAudioFailureCorrectionServiceImpl.MAX_ATTEMPTS),
                                                                                eq(Limit.of(BATCH_SIZE))))
-            .thenReturn(List.of(failedEod));
+            .thenReturn(List.of(failedUnstructuredEod));
+        when(externalObjectDirectoryRepository.existsByMediaAndExternalLocationTypeAndExternalLocation(
+            any(MediaEntity.class), isInboundLocation(), eq("audio-blob-id")
+        ))
+            .thenReturn(true);
         when(dataManagementConfiguration.getInboundContainerName()).thenReturn(INBOUND_CONTAINER_NAME);
 
         service.correctAudioFailure(BATCH_SIZE);
 
         verify(userIdentity).getUserAccount();
+        verify(externalObjectDirectoryRepository).findFailedAudiosWithMaxAttempts(
+            isUnstructuredLocation(), isFailureStatus(), eq(InboundAudioFailureCorrectionServiceImpl.MAX_ATTEMPTS), eq(Limit.of(BATCH_SIZE)));
+        verify(externalObjectDirectoryRepository).existsByMediaAndExternalLocationTypeAndExternalLocation(
+            any(MediaEntity.class), isInboundLocation(), eq("audio-blob-id")
+        );
         verify(dataManagementService).restoreBlobVersion(INBOUND_CONTAINER_NAME, "audio-blob-id");
-        verify(inboundAudioFailureCorrectionUpdateService).markEodAsStored(123L, USER_ID);
+        verify(inboundAudioFailureCorrectionUpdateService).resetUnstructuredTransferAttempts(123L, USER_ID);
     }
 
     @Test
-    void correctAudioFailure_doesNotRestoreBlobVersion_whenFailedEodHasNoExternalLocation() {
+    void correctAudioFailure_shouldNotRestoreBlobVersionOrResetAttempts_whenFailedUnstructuredEodHasNoExternalLocation() {
         ExternalObjectDirectoryEntity failedEod = createExternalObjectDirectory(123L, null);
         when(externalObjectDirectoryRepository.findFailedAudiosWithMaxAttempts(any(ExternalLocationTypeEntity.class),
                                                                                any(ObjectRecordStatusEntity.class),
@@ -102,11 +118,32 @@ class InboundAudioFailureCorrectionServiceImplTest {
 
         verify(userIdentity).getUserAccount();
         verify(dataManagementService, never()).restoreBlobVersion(anyString(), anyString());
-        verify(inboundAudioFailureCorrectionUpdateService, never()).markEodAsStored(anyLong(), anyInt());
+        verify(inboundAudioFailureCorrectionUpdateService, never())
+            .resetUnstructuredTransferAttempts(anyLong(), anyInt());
     }
 
     @Test
-    void correctAudioFailure_continuesProcessing_whenRestoreBlobVersionThrowsException() {
+    void correctAudioFailure_shouldNotRestoreBlobOrResetAttempts_whenMatchingInboundEodDoesNotExist() {
+        ExternalObjectDirectoryEntity failedEod = createExternalObjectDirectory(123L, "audio-blob-id");
+        when(externalObjectDirectoryRepository.findFailedAudiosWithMaxAttempts(any(ExternalLocationTypeEntity.class),
+                                                                               any(ObjectRecordStatusEntity.class),
+                                                                               eq(InboundAudioFailureCorrectionServiceImpl.MAX_ATTEMPTS),
+                                                                               eq(Limit.of(BATCH_SIZE))))
+            .thenReturn(List.of(failedEod));
+        when(externalObjectDirectoryRepository.existsByMediaAndExternalLocationTypeAndExternalLocation(
+            any(MediaEntity.class), isInboundLocation(), eq("audio-blob-id")
+        ))
+            .thenReturn(false);
+
+        service.correctAudioFailure(BATCH_SIZE);
+
+        verify(dataManagementService, never()).restoreBlobVersion(anyString(), anyString());
+        verify(inboundAudioFailureCorrectionUpdateService, never())
+            .resetUnstructuredTransferAttempts(anyLong(), anyInt());
+    }
+
+    @Test
+    void correctAudioFailure_shouldContinueProcessingRemainingEods_whenBlobRestoreFails() {
         ExternalObjectDirectoryEntity failedEod = createExternalObjectDirectory(123L, "audio-blob-id");
         ExternalObjectDirectoryEntity recoverableEod = createExternalObjectDirectory(456L, "next-audio-blob-id");
         when(externalObjectDirectoryRepository.findFailedAudiosWithMaxAttempts(any(ExternalLocationTypeEntity.class),
@@ -114,6 +151,14 @@ class InboundAudioFailureCorrectionServiceImplTest {
                                                                                eq(InboundAudioFailureCorrectionServiceImpl.MAX_ATTEMPTS),
                                                                                eq(Limit.of(BATCH_SIZE))))
             .thenReturn(List.of(failedEod, recoverableEod));
+        when(externalObjectDirectoryRepository.existsByMediaAndExternalLocationTypeAndExternalLocation(
+            any(MediaEntity.class), isInboundLocation(), eq("audio-blob-id")
+        ))
+            .thenReturn(true);
+        when(externalObjectDirectoryRepository.existsByMediaAndExternalLocationTypeAndExternalLocation(
+            any(MediaEntity.class), isInboundLocation(), eq("next-audio-blob-id")
+        ))
+            .thenReturn(true);
         when(dataManagementConfiguration.getInboundContainerName()).thenReturn(INBOUND_CONTAINER_NAME);
         doThrow(new DartsException("Restore failed")).when(dataManagementService).restoreBlobVersion(INBOUND_CONTAINER_NAME, "audio-blob-id");
 
@@ -121,14 +166,31 @@ class InboundAudioFailureCorrectionServiceImplTest {
 
         verify(dataManagementService).restoreBlobVersion(INBOUND_CONTAINER_NAME, "audio-blob-id");
         verify(dataManagementService).restoreBlobVersion(INBOUND_CONTAINER_NAME, "next-audio-blob-id");
-        verify(inboundAudioFailureCorrectionUpdateService, never()).markEodAsStored(123L, USER_ID);
-        verify(inboundAudioFailureCorrectionUpdateService).markEodAsStored(456L, USER_ID);
+        verify(inboundAudioFailureCorrectionUpdateService, never())
+            .resetUnstructuredTransferAttempts(123L, USER_ID);
+        verify(inboundAudioFailureCorrectionUpdateService)
+            .resetUnstructuredTransferAttempts(456L, USER_ID);
     }
 
     private ExternalObjectDirectoryEntity createExternalObjectDirectory(Long id, String externalLocation) {
         ExternalObjectDirectoryEntity externalObjectDirectory = new ExternalObjectDirectoryEntity();
         externalObjectDirectory.setId(id);
         externalObjectDirectory.setExternalLocation(externalLocation);
+        MediaEntity media = new MediaEntity();
+        media.setId(id);
+        externalObjectDirectory.setMedia(media);
         return externalObjectDirectory;
+    }
+
+    private ExternalLocationTypeEntity isInboundLocation() {
+        return argThat(location -> location != null && ExternalLocationTypeEnum.INBOUND.getId().equals(location.getId()));
+    }
+
+    private ExternalLocationTypeEntity isUnstructuredLocation() {
+        return argThat(location -> location != null && ExternalLocationTypeEnum.UNSTRUCTURED.getId().equals(location.getId()));
+    }
+
+    private ObjectRecordStatusEntity isFailureStatus() {
+        return argThat(status -> status != null && ObjectRecordStatusEnum.FAILURE.getId().equals(status.getId()));
     }
 }

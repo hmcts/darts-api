@@ -4,7 +4,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.darts.common.repository.ExternalObjectDirectoryRepository;
-import uk.gov.hmcts.darts.common.util.EodHelper;
 
 import java.util.List;
 
@@ -15,10 +14,8 @@ class InboundAudioFailureCorrectionUpdateService {
     private final ExternalObjectDirectoryRepository externalObjectDirectoryRepository;
 
     @Transactional
-    public void markEodAsStored(Long eodId, Integer userId) {
-        externalObjectDirectoryRepository.updateEodStatusAndTransferAttemptsWhereIdIn(
-            EodHelper.storedStatus(), 0, userId, List.of(eodId)
-        );
+    public void resetUnstructuredTransferAttempts(Long unstructuredEodId, Integer userId) {
+        externalObjectDirectoryRepository.updateEodTransferAttemptsWhereIdIn(0, userId, List.of(unstructuredEodId));
     }
 }
 
