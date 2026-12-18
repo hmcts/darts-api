@@ -8,6 +8,8 @@ import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.darts.common.entity.CaseDocumentEntity;
 import uk.gov.hmcts.darts.common.entity.CaseRetentionEntity;
 import uk.gov.hmcts.darts.common.entity.CourtCaseEntity;
+import uk.gov.hmcts.darts.common.entity.HearingEntity;
+import uk.gov.hmcts.darts.common.entity.TranscriptionEntity;
 import uk.gov.hmcts.darts.common.entity.TranscriptionLinkedCaseEntity;
 import uk.gov.hmcts.darts.common.entity.UserAccountEntity;
 import uk.gov.hmcts.darts.common.repository.AnnotationRepository;
@@ -363,16 +365,41 @@ class CaseRepositoryIntTest extends IntegrationBase {
     }
 
     @Test
+    @Transactional
     void resetRetentionProcessingForCasesLinkedToTranscription_setRetentionUpdatedAndResetRetentionRetries_eligibleLinkedCases() {
         // given
         OffsetDateTime retainUntilAppliedOn = OffsetDateTime.now().minusDays(5);
-        CourtCaseEntity matchingCase = createCaseWithRetention(
-            "MATCHING-TRANSCRIPTION-CASE",
+        CourtCaseEntity directlyLinkedCase = createCaseWithRetention(
+            "DIRECTLY-LINKED-TRANSCRIPTION-CASE",
             CaseRetentionStatus.COMPLETE,
             retainUntilAppliedOn,
             retainUntilAppliedOn.minusMinutes(1)
         );
-        Long transcriptionId = createLinkedTranscriptionDocument(matchingCase, retainUntilAppliedOn.plusDays(1));
+        TranscriptionEntity transcription = createLinkedTranscriptionDocument(directlyLinkedCase, retainUntilAppliedOn.plusDays(1));
+        Long transcriptionId = transcription.getId();
+
+        CourtCaseEntity hearingLinkedCase = createCaseWithRetention(
+            "HEARING-LINKED-TRANSCRIPTION-CASE",
+            CaseRetentionStatus.COMPLETE,
+            retainUntilAppliedOn,
+            retainUntilAppliedOn.minusMinutes(1)
+        );
+        HearingEntity hearing = dartsDatabase.getHearingStub().createHearing(
+            SOME_COURTHOUSE,
+            SOME_ROOM,
+            hearingLinkedCase.getCaseNumber(),
+            DateConverterUtil.toLocalDateTime(testTime)
+        );
+        transcription.addHearing(hearing);
+        dartsDatabase.save(transcription);
+
+        CourtCaseEntity linkedCase = createCaseWithRetention(
+            "LINKED-TRANSCRIPTION-CASE",
+            CaseRetentionStatus.COMPLETE,
+            retainUntilAppliedOn,
+            retainUntilAppliedOn.minusMinutes(1)
+        );
+        createTranscriptionLinkedCase(linkedCase, transcriptionId);
 
         CourtCaseEntity openCase = createCaseWithRetention(
             "OPEN-TRANSCRIPTION-RETENTION",
@@ -397,9 +424,11 @@ class CaseRepositoryIntTest extends IntegrationBase {
         int updatedCases = caseRepository.resetRetentionProcessingForCases(caseIds);
 
         // then
-        assertThat(caseIds).containsExactly(matchingCase.getId());
-        assertThat(updatedCases).isEqualTo(1);
-        assertCaseRetentionProcessingReset(matchingCase.getId());
+        assertThat(caseIds).containsExactlyInAnyOrder(directlyLinkedCase.getId(), hearingLinkedCase.getId(), linkedCase.getId());
+        assertThat(updatedCases).isEqualTo(3);
+        assertCaseRetentionProcessingReset(directlyLinkedCase.getId());
+        assertCaseRetentionProcessingReset(hearingLinkedCase.getId());
+        assertCaseRetentionProcessingReset(linkedCase.getId());
         assertCaseRetentionProcessingUnchanged(openCase.getId(), 0);
         assertCaseRetentionProcessingUnchanged(pendingRetention.getId(), 0);
     }
@@ -498,12 +527,12 @@ class CaseRepositoryIntTest extends IntegrationBase {
         dartsDatabase.save(caseRetention);
     }
 
-    private Long createLinkedTranscriptionDocument(CourtCaseEntity courtCase, OffsetDateTime uploadedAt) {
+    private TranscriptionEntity createLinkedTranscriptionDocument(CourtCaseEntity courtCase, OffsetDateTime uploadedAt) {
         var transcription = dartsDatabase.getTranscriptionStub().createTranscription(courtCase);
         var transcriptionDocument = dartsDatabase.getTranscriptionDocumentStub().createTranscriptionDocumentForTranscription(transcription);
         transcriptionDocument.setUploadedDateTime(uploadedAt);
         dartsDatabase.save(transcriptionDocument);
-        return transcription.getId();
+        return transcription;
     }
 
     private void createTranscriptionLinkedCase(CourtCaseEntity courtCase, Long transcriptionId) {
