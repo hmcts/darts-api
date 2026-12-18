@@ -33,8 +33,6 @@ class DataManagementAzureClientFactoryImplTest {
     private BlobContainerClient blobContainerClient;
     private BlobClient blobClient;
 
-    private BlobServiceClient blobServiceClient;
-
     @BeforeEach
     void beforeEach() {
         blobContainerClient = Mockito.mock(BlobContainerClient.class);
@@ -63,9 +61,10 @@ class DataManagementAzureClientFactoryImplTest {
     }
 
     @Test
-    void testGetServiceClientSasCaching() {
-        BlobServiceClient serviceClient = dataManagementFactoryImpl.getBlobServiceClient(CONNECTION_STRING);
-        BlobServiceClient serviceClient1 = dataManagementFactoryImpl.getBlobServiceClient(CONNECTION_STRING);
+    void testGetServiceClientWithIdentityCaching() {
+        String accountUrl = "https://teststorage.blob.core.windows.net";
+        BlobServiceClient serviceClient = dataManagementFactoryImpl.getBlobServiceClientWithIdentity(accountUrl);
+        BlobServiceClient serviceClient1 = dataManagementFactoryImpl.getBlobServiceClientWithIdentity(accountUrl);
 
         Assertions.assertSame(serviceClient, serviceClient1);
     }
