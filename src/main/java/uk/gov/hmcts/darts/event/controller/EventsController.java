@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 import uk.gov.hmcts.darts.audio.service.impl.MagistratesAudioLinkingJobOption1;
 import uk.gov.hmcts.darts.audio.service.impl.MagistratesAudioLinkingJobOption2;
 import uk.gov.hmcts.darts.audio.service.impl.MagistratesAudioLinkingJobOption3;
@@ -89,10 +90,13 @@ public class EventsController implements EventApi {
     public ResponseEntity<Void> runTemporaryMagistratesAudioLinkingOption1(
         @Parameter(name = "date", description = "UTC date to process", in = ParameterIn.QUERY)
         @Valid @RequestParam(value = "date", required = true) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-        LocalDate date
+        LocalDate date,
+        @Parameter(name = "caseType", description = "Case type to process: CROWN, MAGS, or BOTH", in = ParameterIn.QUERY)
+        @Valid @RequestParam(value = "caseType", required = true) String caseType
     ) {
+        validateTemporaryAudioLinkingCaseType(caseType);
         log.info("entering runTemporaryMagistratesAudioLinkingOption1");
-        magistratesAudioLinkingJobOption1.runNightly(date);
+        magistratesAudioLinkingJobOption1.runNightly(date, caseType);
         log.info("returning from runTemporaryMagistratesAudioLinkingOption1");
         return ResponseEntity.noContent().build();
     }
@@ -104,10 +108,13 @@ public class EventsController implements EventApi {
     public ResponseEntity<Void> runTemporaryMagistratesAudioLinkingOption2(
         @Parameter(name = "date", description = "UTC date to process", in = ParameterIn.QUERY)
         @Valid @RequestParam(value = "date", required = true) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-        LocalDate date
+        LocalDate date,
+        @Parameter(name = "caseType", description = "Case type to process: CROWN, MAGS, or BOTH", in = ParameterIn.QUERY)
+        @Valid @RequestParam(value = "caseType", required = true) String caseType
     ) {
+        validateTemporaryAudioLinkingCaseType(caseType);
         log.info("entering runTemporaryMagistratesAudioLinkingOption2");
-        magistratesAudioLinkingJobOption2.runNightly(date);
+        magistratesAudioLinkingJobOption2.runNightly(date, caseType);
         log.info("returning from runTemporaryMagistratesAudioLinkingOption2");
         return ResponseEntity.noContent().build();
     }
@@ -119,12 +126,21 @@ public class EventsController implements EventApi {
     public ResponseEntity<Void> runTemporaryMagistratesAudioLinkingOption3(
         @Parameter(name = "date", description = "UTC date to process", in = ParameterIn.QUERY)
         @Valid @RequestParam(value = "date", required = true) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-        LocalDate date
+        LocalDate date,
+        @Parameter(name = "caseType", description = "Case type to process: CROWN, MAGS, or BOTH", in = ParameterIn.QUERY)
+        @Valid @RequestParam(value = "caseType", required = true) String caseType
     ) {
+        validateTemporaryAudioLinkingCaseType(caseType);
         log.info("entering runTemporaryMagistratesAudioLinkingOption3");
-        magistratesAudioLinkingJobOption3.runNightly(date);
+        magistratesAudioLinkingJobOption3.runNightly(date, caseType);
         log.info("returning from runTemporaryMagistratesAudioLinkingOption3");
         return ResponseEntity.noContent().build();
+    }
+
+    private void validateTemporaryAudioLinkingCaseType(String caseType) {
+        if (!"CROWN".equals(caseType) && !"MAGS".equals(caseType) && !"BOTH".equals(caseType)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "caseType must be one of CROWN, MAGS, or BOTH");
+        }
     }
 
     @Override

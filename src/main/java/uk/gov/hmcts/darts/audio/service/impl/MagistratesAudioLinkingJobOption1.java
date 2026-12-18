@@ -91,10 +91,10 @@ public class MagistratesAudioLinkingJobOption1 {
     private final JdbcTemplate jdbcTemplate;
 
     @Transactional
-    public void runNightly(LocalDate date) {
+    public void runNightly(LocalDate date, String caseType) {
         OffsetDateTime utcDayStart = date.atStartOfDay().atOffset(ZoneOffset.UTC);
         OffsetDateTime utcDayEnd = date.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC);
-        Map<CourtroomCase, LinkedHashMap<Long, EventDetails>> eventGroups = retrieveEvents(utcDayStart, utcDayEnd);
+        Map<CourtroomCase, LinkedHashMap<Long, EventDetails>> eventGroups = retrieveEvents(utcDayStart, utcDayEnd, caseType);
         List<LinkingInterval> linkingIntervals = new ArrayList<>();
 
         log.info("About to run linking logic for Option 1 on {}", date);
@@ -122,7 +122,8 @@ public class MagistratesAudioLinkingJobOption1 {
     }
 
     private Map<CourtroomCase, LinkedHashMap<Long, EventDetails>> retrieveEvents(OffsetDateTime utcDayStart,
-                                                                                OffsetDateTime utcDayEnd) {
+                                                                                OffsetDateTime utcDayEnd,
+                                                                                String caseType) {
         Map<CourtroomCase, LinkedHashMap<Long, EventDetails>> groupedEvents = new LinkedHashMap<>();
         log.info("About to run EVENT_QUERY for Option 1");
         jdbcTemplate.query(EVENT_QUERY, resultSet -> {
@@ -136,7 +137,7 @@ public class MagistratesAudioLinkingJobOption1 {
             OffsetDateTime eventTimestamp = resultSet.getObject("event_ts", OffsetDateTime.class);
             groupedEvents.computeIfAbsent(group, ignored -> new LinkedHashMap<>())
                 .computeIfAbsent(eventId, ignored -> new EventDetails(eventId, eventName, eventTimestamp));
-        }, utcDayStart, utcDayEnd);
+        }, utcDayStart, utcDayEnd, caseType);
         log.info("Finished EVENT_QUERY for Option 1");
         return groupedEvents;
     }
@@ -232,10 +233,18 @@ public class MagistratesAudioLinkingJobOption1 {
         FROM darts.event e
         JOIN darts.event_handler eh ON eh.evh_id = e.evh_id
         JOIN darts.event_linked_case elc ON elc.eve_id = e.eve_id
+        JOIN darts.court_case cc ON cc.cas_id = elc.cas_id
         WHERE e.is_current = true
           AND eh.evh_id IN (39, 40, 41, 42)
           AND elc.cas_id IS NOT NULL
           AND e.event_ts >= ? AND e.event_ts < ?
+          AND CASE ?
+                  WHEN 'CROWN' THEN cc.case_number LIKE 'CROWN-DAY-%'
+                  WHEN 'MAGS' THEN (cc.case_number LIKE 'MAGS-DAY-%'
+                                    OR cc.case_number LIKE 'UM-%'
+                                    OR cc.case_number LIKE 'MAG-RECENT-LOAD-%')
+                  ELSE TRUE
+              END
         ORDER BY e.ctr_id, elc.cas_id, e.event_ts, e.eve_id
         """;
 

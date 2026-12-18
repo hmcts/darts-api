@@ -33,11 +33,19 @@ public class MagistratesAudioLinkingJobOption3 {
             FROM darts.event e
             JOIN darts.event_handler eh ON eh.evh_id = e.evh_id
             JOIN darts.event_linked_case elc ON elc.eve_id = e.eve_id
+            JOIN darts.court_case cc ON cc.cas_id = elc.cas_id
             WHERE e.is_current = true
               AND eh.evh_id IN (39, 40, 41, 42)
               AND elc.cas_id IS NOT NULL
               AND e.event_ts >= ?
               AND e.event_ts < ?
+              AND CASE ?
+                      WHEN 'CROWN' THEN cc.case_number LIKE 'CROWN-DAY-%'
+                      WHEN 'MAGS' THEN (cc.case_number LIKE 'MAGS-DAY-%'
+                                        OR cc.case_number LIKE 'UM-%'
+                                        OR cc.case_number LIKE 'MAG-RECENT-LOAD-%')
+                      ELSE TRUE
+                  END
         ), grouped_events AS (
             SELECT DENSE_RANK() OVER (
                        ORDER BY ctr_id, cas_id
@@ -242,21 +250,21 @@ public class MagistratesAudioLinkingJobOption3 {
     private final JdbcTemplate jdbcTemplate;
 
     @Transactional
-    public void runNightly(LocalDate date) {
+    public void runNightly(LocalDate date, String caseType) {
         OffsetDateTime utcDayStart = date.atStartOfDay().atOffset(ZoneOffset.UTC);
         OffsetDateTime utcDayEnd = date.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC);
         log.info("About to run linking logic for Option 3 on {}", date);
-        LinkCounts linkCounts = linkValidIntervals(utcDayStart, utcDayEnd);
+        LinkCounts linkCounts = linkValidIntervals(utcDayStart, utcDayEnd, caseType);
         log.info("Magistrates audio linking option 3 inserted {} media-case and {} hearing-media links",
                  linkCounts.mediaCaseLinks(), linkCounts.hearingMediaLinks());
     }
 
-    private LinkCounts linkValidIntervals(OffsetDateTime utcDayStart, OffsetDateTime utcDayEnd) {
+    private LinkCounts linkValidIntervals(OffsetDateTime utcDayStart, OffsetDateTime utcDayEnd, String caseType) {
         return jdbcTemplate.execute((ConnectionCallback<LinkCounts>) connection -> {
             dropTemporaryTables(connection);
             try {
                 log.info("About to run createValidIntervalsTable for Option 3");
-                createEventWalkTable(connection, utcDayStart, utcDayEnd);
+                createEventWalkTable(connection, utcDayStart, utcDayEnd, caseType);
                 execute(connection, CREATE_VALID_INTERVALS_TABLE);
                 logInvalidGroups(connection);
                 log.info("About to run ANALYZE mags_audio_option3_valid_intervals for Option 3");
@@ -281,10 +289,12 @@ public class MagistratesAudioLinkingJobOption3 {
 
     private void createEventWalkTable(Connection connection,
                                       OffsetDateTime utcDayStart,
-                                      OffsetDateTime utcDayEnd) throws SQLException {
+                                      OffsetDateTime utcDayEnd,
+                                      String caseType) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(CREATE_EVENT_WALK_TABLE)) {
             statement.setObject(1, utcDayStart);
             statement.setObject(2, utcDayEnd);
+            statement.setString(3, caseType);
             statement.execute();
         }
     }
