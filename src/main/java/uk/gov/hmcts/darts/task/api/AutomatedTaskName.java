@@ -9,6 +9,7 @@ import java.util.Map;
  * The task names map directly to the task names in the table automated_tasks, so there should only be one task per name.
  */
 @Getter
+@SuppressWarnings("PMD.ExcessivePublicCount")
 public enum AutomatedTaskName {
     PROCESS_DAILY_LIST_TASK_NAME("ProcessDailyList"),
     CLOSE_OLD_UNFINISHED_TRANSCRIPTIONS_TASK_NAME("CloseOldUnfinishedTranscriptions"),
@@ -47,6 +48,10 @@ public enum AutomatedTaskName {
     ARM_RPO_BACKLOG_CATCHUP("ArmRpoBacklogCatchup", Constants.AUTOMATED_TASK_PROCESS_E2E_ARM_RPO_PENDING_PROCESS_E2E_ARM_RPO_FALSE),
     CLEAN_UP_DETS_DATA("CleanUpDetsData"),
     INBOUND_AUDIO_FAILURE_CORRECTION_TASK_NAME("InboundAudioFailureCorrection"),
+    AUDIO_SPIKE_CVP("AudioSpikeCvp"),
+    AUDIO_SPIKE_CAR("AudioSpikeCar"),
+    AUDIO_SPIKE_COMBINED("AudioSpikeCombined"),
+    AUDIO_SPIKE_CVP_EXTERNAL("AudioSpikeCvpExternal"),
     DISABLE_INACTIVE_USER_ACCOUNTS("DisableInactiveUserAccounts"),
     FIND_FILES_FROM_CVP_TASK_NAME("FindFilesFromCVP"),
     FIND_FILES_FROM_CAR_TASK_NAME("FindFilesFromCAR");
