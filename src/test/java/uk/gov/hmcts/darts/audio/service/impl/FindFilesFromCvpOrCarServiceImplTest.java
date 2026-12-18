@@ -66,12 +66,16 @@ class FindFilesFromCvpOrCarServiceImplTest {
     @Mock
     private PagedIterable<BlobItem> blobItems;
 
+    @Mock
+    private BlobItem blobItem;
+
     @BeforeEach
     void setUp() {
         lenient().when(dataManagementAzureClientFactory.getBlobServiceClientWithIdentity(any())).thenReturn(blobServiceClient);
         lenient().when(dataManagementAzureClientFactory.getBlobContainerClient(TEST_CONTAINER, blobServiceClient)).thenReturn(blobContainerClient);
         lenient().when(blobContainerClient.listBlobs(any(ListBlobsOptions.class), any(Duration.class))).thenReturn(blobItems);
-        lenient().when(blobItems.iterator()).thenReturn(Collections.emptyIterator());
+        lenient().when(blobItems.iterator()).thenReturn(Collections.singleton(blobItem).iterator());
+        lenient().when(blobItem.getName()).thenReturn("test-file");
     }
 
     @ParameterizedTest
