@@ -447,7 +447,7 @@ dependencies {
   implementation 'org.openapitools:jackson-databind-nullable:0.2.13'
   implementation 'org.zalando:problem-spring-web-starter:0.29.1'
 
-  implementation group: 'org.springdoc', name: 'springdoc-openapi-starter-webmvc-ui', version: '2.10.1'
+  implementation group: 'org.springdoc', name: 'springdoc-openapi-starter-webmvc-ui', version: '2.10.2'
   implementation group: 'org.springframework.cloud', name: 'spring-cloud-starter-openfeign', version: '4.3.3'
   implementation 'org.springframework.retry:spring-retry:2.0.13'
 
@@ -471,7 +471,7 @@ dependencies {
   implementation group: 'io.rest-assured', name: 'rest-assured'
   implementation group: 'org.flywaydb', name: 'flyway-core', version: '11.20.3'
   implementation group: 'org.flywaydb', name: 'flyway-database-postgresql', version: '11.20.3'
-  implementation group: 'io.hypersistence', name: 'hypersistence-utils-hibernate-63', version: '3.16.0'
+  implementation group: 'io.hypersistence', name: 'hypersistence-utils-hibernate-63', version: '3.16.1'
 
   //database
   implementation 'org.postgresql:postgresql:42.7.15'
@@ -521,7 +521,7 @@ dependencies {
 
   // https://mvnrepository.com/artifact/org.awaitility/awaitility-proxy
   testImplementation group: 'org.awaitility', name: 'awaitility-proxy', version: '3.1.6'
-  testImplementation 'io.github.hakky54:logcaptor:2.13.0'
+  testImplementation 'io.github.hakky54:logcaptor:2.13.1'
   testImplementation 'org.testcontainers:testcontainers:2.0.5'
 
   testImplementation group: 'org.jeasy', name: 'easy-random-core', version: '5.0.0'
