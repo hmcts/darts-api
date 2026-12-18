@@ -11,8 +11,14 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+import uk.gov.hmcts.darts.audio.service.impl.MagistratesAudioLinkingJobOption1;
+import uk.gov.hmcts.darts.audio.service.impl.MagistratesAudioLinkingJobOption2;
+import uk.gov.hmcts.darts.audio.service.impl.MagistratesAudioLinkingJobOption3;
 import uk.gov.hmcts.darts.authorisation.annotation.Authorisation;
 import uk.gov.hmcts.darts.authorisation.component.UserIdentity;
 import uk.gov.hmcts.darts.common.model.PostAdminSearchRequest;
@@ -39,6 +45,7 @@ import uk.gov.hmcts.darts.event.service.EventService;
 import uk.gov.hmcts.darts.event.service.handler.EventHandlerEnumerator;
 import uk.gov.hmcts.darts.util.DataUtil;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import javax.validation.Valid;
@@ -72,6 +79,69 @@ public class EventsController implements EventApi {
     private final DataAnonymisationService dataAnonymisationService;
     private final UserIdentity userIdentity;
     private final AdminSearchRequestValidator adminSearchRequestValidator;
+    private final MagistratesAudioLinkingJobOption1 magistratesAudioLinkingJobOption1;
+    private final MagistratesAudioLinkingJobOption2 magistratesAudioLinkingJobOption2;
+    private final MagistratesAudioLinkingJobOption3 magistratesAudioLinkingJobOption3;
+
+    @RequestMapping(method = RequestMethod.POST, value = "/events/temporary-mags-audio-linking-option1")
+    @SecurityRequirement(name = SECURITY_SCHEMES_BEARER_AUTH)
+    @Authorisation(contextId = ANY_ENTITY_ID,
+        globalAccessSecurityRoles = {SUPER_ADMIN})
+    public ResponseEntity<Void> runTemporaryMagistratesAudioLinkingOption1(
+        @Parameter(name = "date", description = "UTC date to process", in = ParameterIn.QUERY)
+        @Valid @RequestParam(value = "date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+        LocalDate date,
+        @Parameter(name = "caseType", description = "Case type to process: CROWN, MAGS, or BOTH", in = ParameterIn.QUERY)
+        @Valid @RequestParam(value = "caseType") String caseType
+    ) {
+        validateTemporaryAudioLinkingCaseType(caseType);
+        log.info("entering runTemporaryMagistratesAudioLinkingOption1");
+        magistratesAudioLinkingJobOption1.runNightly(date, caseType);
+        log.info("returning from runTemporaryMagistratesAudioLinkingOption1");
+        return ResponseEntity.noContent().build();
+    }
+
+    @RequestMapping(method = RequestMethod.POST, value = "/events/temporary-mags-audio-linking-option2")
+    @SecurityRequirement(name = SECURITY_SCHEMES_BEARER_AUTH)
+    @Authorisation(contextId = ANY_ENTITY_ID,
+        globalAccessSecurityRoles = {SUPER_ADMIN})
+    public ResponseEntity<Void> runTemporaryMagistratesAudioLinkingOption2(
+        @Parameter(name = "date", description = "UTC date to process", in = ParameterIn.QUERY)
+        @Valid @RequestParam(value = "date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+        LocalDate date,
+        @Parameter(name = "caseType", description = "Case type to process: CROWN, MAGS, or BOTH", in = ParameterIn.QUERY)
+        @Valid @RequestParam(value = "caseType") String caseType
+    ) {
+        validateTemporaryAudioLinkingCaseType(caseType);
+        log.info("entering runTemporaryMagistratesAudioLinkingOption2");
+        magistratesAudioLinkingJobOption2.runNightly(date, caseType);
+        log.info("returning from runTemporaryMagistratesAudioLinkingOption2");
+        return ResponseEntity.noContent().build();
+    }
+
+    @RequestMapping(method = RequestMethod.POST, value = "/events/temporary-mags-audio-linking-option3")
+    @SecurityRequirement(name = SECURITY_SCHEMES_BEARER_AUTH)
+    @Authorisation(contextId = ANY_ENTITY_ID,
+        globalAccessSecurityRoles = {SUPER_ADMIN})
+    public ResponseEntity<Void> runTemporaryMagistratesAudioLinkingOption3(
+        @Parameter(name = "date", description = "UTC date to process", in = ParameterIn.QUERY)
+        @Valid @RequestParam(value = "date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+        LocalDate date,
+        @Parameter(name = "caseType", description = "Case type to process: CROWN, MAGS, or BOTH", in = ParameterIn.QUERY)
+        @Valid @RequestParam(value = "caseType") String caseType
+    ) {
+        validateTemporaryAudioLinkingCaseType(caseType);
+        log.info("entering runTemporaryMagistratesAudioLinkingOption3");
+        magistratesAudioLinkingJobOption3.runNightly(date, caseType);
+        log.info("returning from runTemporaryMagistratesAudioLinkingOption3");
+        return ResponseEntity.noContent().build();
+    }
+
+    private void validateTemporaryAudioLinkingCaseType(String caseType) {
+        if (!"CROWN".equals(caseType) && !"MAGS".equals(caseType) && !"BOTH".equals(caseType)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "caseType must be one of CROWN, MAGS, or BOTH");
+        }
+    }
 
     @Override
     @SecurityRequirement(name = SECURITY_SCHEMES_BEARER_AUTH)
