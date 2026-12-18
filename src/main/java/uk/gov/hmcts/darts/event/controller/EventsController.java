@@ -89,10 +89,10 @@ public class EventsController implements EventApi {
         globalAccessSecurityRoles = {SUPER_ADMIN})
     public ResponseEntity<Void> runTemporaryMagistratesAudioLinkingOption1(
         @Parameter(name = "date", description = "UTC date to process", in = ParameterIn.QUERY)
-        @Valid @RequestParam(value = "date", required = true) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+        @Valid @RequestParam(value = "date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
         LocalDate date,
         @Parameter(name = "caseType", description = "Case type to process: CROWN, MAGS, or BOTH", in = ParameterIn.QUERY)
-        @Valid @RequestParam(value = "caseType", required = true) String caseType
+        @Valid @RequestParam(value = "caseType") String caseType
     ) {
         validateTemporaryAudioLinkingCaseType(caseType);
         log.info("entering runTemporaryMagistratesAudioLinkingOption1");
@@ -107,10 +107,10 @@ public class EventsController implements EventApi {
         globalAccessSecurityRoles = {SUPER_ADMIN})
     public ResponseEntity<Void> runTemporaryMagistratesAudioLinkingOption2(
         @Parameter(name = "date", description = "UTC date to process", in = ParameterIn.QUERY)
-        @Valid @RequestParam(value = "date", required = true) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+        @Valid @RequestParam(value = "date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
         LocalDate date,
         @Parameter(name = "caseType", description = "Case type to process: CROWN, MAGS, or BOTH", in = ParameterIn.QUERY)
-        @Valid @RequestParam(value = "caseType", required = true) String caseType
+        @Valid @RequestParam(value = "caseType") String caseType
     ) {
         validateTemporaryAudioLinkingCaseType(caseType);
         log.info("entering runTemporaryMagistratesAudioLinkingOption2");
@@ -125,10 +125,10 @@ public class EventsController implements EventApi {
         globalAccessSecurityRoles = {SUPER_ADMIN})
     public ResponseEntity<Void> runTemporaryMagistratesAudioLinkingOption3(
         @Parameter(name = "date", description = "UTC date to process", in = ParameterIn.QUERY)
-        @Valid @RequestParam(value = "date", required = true) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+        @Valid @RequestParam(value = "date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
         LocalDate date,
         @Parameter(name = "caseType", description = "Case type to process: CROWN, MAGS, or BOTH", in = ParameterIn.QUERY)
-        @Valid @RequestParam(value = "caseType", required = true) String caseType
+        @Valid @RequestParam(value = "caseType") String caseType
     ) {
         validateTemporaryAudioLinkingCaseType(caseType);
         log.info("entering runTemporaryMagistratesAudioLinkingOption3");
