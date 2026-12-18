@@ -27,6 +27,11 @@ darts:
           auth-base-url: ${ARM_AUTH_URL:http://localhost:4551}
         api:
           api-base-url: ${ARM_API_URL:http://localhost:4551}
+      version5-3:
+        authentication:
+          auth-base-url: ${ARM_AUTH_URL:http://localhost:4551}
+        api:
+          api-base-url: ${ARM_API_URL:http://localhost:4551}
 
 logging:
   level:
