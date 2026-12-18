@@ -138,10 +138,6 @@ java:
     CLOSE_EVENT_HANDLER: StopAndCloseHandler
     CRON_EXPRESSION_PREVIEW_COUNT: 10
     ARM_API_VERSION: v5_2
-    CVP_CONTAINER_NAME: crime-recordings
-    CVP_STORAGE_ACCOUNT_NAME: cvprecordingsstgpexipsa
-    CAR_CONTAINER_NAME: crime-car-recordings
-    CAR_STORAGE_ACCOUNT_NAME: cvprecordingsstgpexipsa
   secrets:
     DARTS_API_DB_PASSWORD:
       secretRef: "postgres"
