@@ -398,6 +398,17 @@ This repo contains overrides for the default dev environment configuration, cont
 |------------------------|--------------------------------------------------------------------------------------------------|
 | enable_darts_portal    | Deploys a DARTS portal instance alongside the API in the dev environment                         |
 | enable_darts_fullstack | Not yet supported, but will deploy the full DARTS stack alongside the API in the dev environment |
+| pw_e2e                | Runs Playwright E2E tests from Playwright mainline (`master`)                                      |
+| pw_e2e_branch         | Runs Playwright E2E tests from the exact API PR source branch name; takes precedence over `pw_e2e` |
+
+E2E runs only in API PR environments, never on `main` or `master`. If both labels are present, Jenkins logs that `pw_e2e_branch` takes precedence.
+If the selected Playwright branch does not exist, Jenkins logs a warning and skips E2E without failing the build.
+
+E2E runs after successful dev functional tests. Jenkins counts the runnable tests and uses one shard for 1–8 tests, or two for 9+,
+with four workers per shard. Agents are reused if needed; no runnable tests means E2E is skipped.
+
+Execution stops after 15 minutes, with up to one extra minute to collect available reports. Reports and a diagnostic summary are
+archived in the Jenkins build; interrupted runs may have incomplete reports.
 
 ### PR callback URLs
 
