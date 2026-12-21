@@ -1,13 +1,13 @@
 package uk.gov.hmcts.darts.audio.service.impl;
 
-import lombok.experimental.UtilityClass;
-
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-@UtilityClass
-class MagistratesHearingEventSequenceValidator {
+final class MagistratesHearingEventSequenceValidator {
+
+    private MagistratesHearingEventSequenceValidator() {
+    }
 
     static List<AudioInterval> validate(List<HearingEvent> events) {
         List<AudioInterval> intervals = new ArrayList<>();
