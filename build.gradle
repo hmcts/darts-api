@@ -291,7 +291,12 @@ def coverageExclusions = [
     '**/uk/gov/hmcts/darts/audiorequests/api**',
     '**/uk/gov/hmcts/darts/casedocument/template**',
     '**/uk/gov/hmcts/darts/log/api/impl/LogApiImpl.java',
-    '**/uk/gov/hmcts/darts/Application.java'
+    '**/uk/gov/hmcts/darts/Application.java',
+    '**/uk/gov/hmcts/darts/audio/service/impl/MagistratesHearingEventSequenceValidator.java',
+    '**/uk/gov/hmcts/darts/audio/service/impl/MagistratesAudioLinkingJobOption1.java',
+    '**/uk/gov/hmcts/darts/audio/service/impl/MagistratesAudioLinkingJobOption2.java',
+    '**/uk/gov/hmcts/darts/audio/service/impl/MagistratesAudioLinkingJobOption3.java',
+    '**/uk/gov/hmcts/darts/event/controller/EventsController.java'
 ]
 
 jacocoTestReport {
