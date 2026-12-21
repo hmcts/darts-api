@@ -12,10 +12,10 @@ plugins {
   id 'idea'
   id 'io.spring.dependency-management' version '1.1.7'
   id 'org.springframework.boot' version '3.5.16'
-  id 'org.owasp.dependencycheck' version '13.1.0'
+  id 'org.owasp.dependencycheck' version '13.0.0'
   id 'io.github.ben-manes.versions' version '0.67.0'
   id 'org.sonarqube' version '7.6.0.18749'
-  id "io.freefair.lombok" version "8.14.4"
+  id "io.freefair.lombok" version "9.1.0"
   id "org.openapi.generator" version "7.26.0"
   id "org.flywaydb.flyway" version "11.20.3"
   id 'maven-publish'
@@ -32,14 +32,9 @@ def buildNumber = System.getenv("RELEASE_VERSION") ?: "DEV-SNAPSHOT"
 group 'com.github.hmcts'
 version buildNumber
 
-compileJava {
-  sourceCompatibility = '21'
-  targetCompatibility = '21'
-}
-
 java {
   toolchain {
-    languageVersion = JavaLanguageVersion.of(21)
+    languageVersion = JavaLanguageVersion.of(25)
   }
 }
 
@@ -176,13 +171,13 @@ configurations {
   testCommonImplementation.extendsFrom testImplementation
 
   functionalTestImplementation.extendsFrom testImplementation
-  functionalTestRuntimeOnly.extendsFrom runtimeOnly
+  functionalTestRuntimeOnly.extendsFrom testRuntimeOnly
 
   integrationTestImplementation.extendsFrom testCommonImplementation
-  integrationTestRuntimeOnly.extendsFrom runtimeOnly
+  integrationTestRuntimeOnly.extendsFrom testRuntimeOnly
 
   smokeTestImplementation.extendsFrom testImplementation
-  smokeTestRuntimeOnly.extendsFrom runtimeOnly
+  smokeTestRuntimeOnly.extendsFrom testRuntimeOnly
 
   openapispecifications
 }
@@ -297,7 +292,6 @@ def coverageExclusions = [
 
 jacocoTestReport {
   executionData(test, integration)
-  mustRunAfter test, integration
   reports {
     xml.required = true
     csv.required = false
@@ -341,10 +335,14 @@ tasks.jacocoTestCoverageVerification {
   }
 }
 
-project.tasks['sonarqube'].dependsOn jacocoTestReport
-project.tasks['check'].dependsOn integration
+project.tasks.named('sonarqube').configure { task ->
+  task.dependsOn jacocoTestReport
+}
+project.tasks.named('check').configure { task ->
+  task.finalizedBy integration
+}
 
-// Reporting consumes existing execution data without rerunning failed tests in Jenkins.
+jacocoTestReport.dependsOn check
 jacocoTestCoverageVerification.dependsOn jacocoTestReport
 
 sonarqube {
@@ -404,7 +402,7 @@ dependencyCheck {
 repositories {
   mavenLocal()
   if (!System.getenv('GITHUB_ACTIONS')) {
-    maven {url'https://artifactory.platform.hmcts.net/artifactory/maven-remotes'}
+    maven { url 'https://artifactory.platform.hmcts.net/artifactory/maven-remotes' }
   }
   maven { url 'https://pkgs.dev.azure.com/hmcts/Artifacts/_packaging/hmcts-lib/maven/v1' }
   mavenCentral()
