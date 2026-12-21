@@ -2,7 +2,6 @@
 
 # Modernised DARTS SwaggerUI
 
-temp test comment for 609 TODO remove
 * To View the embedded Swagger UI in Github Pages: https://hmcts.github.io/darts-api/
 * The settings for the repository uses the master branch for Github Pages.
 * Use the top bar to "Select a definition" e.g. Transcriptions
