@@ -1,23 +1,25 @@
 # Repository Guidelines
 
+These guidelines incorporate DARTS Best Practices (Backend) alongside the existing HMCTS standards and repository conventions.
+
 ## Project Structure & Module Organization
 
 `src/main/java` houses the Spring Boot app (root package `uk.gov.hmcts.darts`) across the standard layers:
 
 - `**/controller` / `**/api`: HTTP entry points.
 - `**/service`: business logic / orchestration.
-- `**/repository`: persistence (Spring Data / JDBC).
+- `common/repository`: shared persistence (Spring Data / JDBC); keep JPA repositories under `uk.gov.hmcts.darts.common.repository`.
 - `**/entity`: JPA entities.
 - `**/config`: Spring configuration.
 - `**/util`: shared helpers (check before adding new utilities).
 
 Core Flyway migrations live under `src/main/resources/db/migration/common` and `src/main/resources/db/migration/postgres`; profile-specific overlays live under
-`src/main/resources/db/migration/dev`, `src/main/resources/db/migration/local`, and `src/main/resources/db/migration/h2`. Reference-only production manual data
-fixes live under `src/main/resources/db/reference/manual-data-fixes`; do not treat them as Flyway migrations.
+`src/main/resources/db/migration/dev`, `src/main/resources/db/migration/local`, and `src/main/resources/db/migration/h2`.
+Reference-only production manual data fixes live under `src/main/resources/db/reference/manual-data-fixes`; do not treat them as Flyway migrations.
 
 OpenAPI specs live under `src/main/resources/openapi`. They are processed + versioned into `build/processedSpecs/` and server stubs are generated into
-`build/generated/openapi/src/main/java` (wired into the `main` source set). When adding a new OAS definition, also update `index.html` so the GitHub Pages
-Swagger UI can list it.
+`build/generated/openapi/src/main/java` (wired into the `main` source set).
+When adding a new OAS definition, also update `index.html` so the GitHub Pages Swagger UI can list it.
 
 Tests are split across Gradle source sets:
 
@@ -28,8 +30,8 @@ Tests are split across Gradle source sets:
 - `src/smokeTest/java`
 
 Each source set has a matching resources directory (`src/test/resources`, `src/testCommon/resources`, `src/integrationTest/resources`,
-`src/functionalTest/resources`, `src/smokeTest/resources`) for profile YAML, WireMock data, and suite-specific fixtures. Shared test data helpers and entity
-builders live under `src/testCommon/java/uk/gov/hmcts/darts/test/common`; prefer extending these over duplicating setup.
+`src/functionalTest/resources`, `src/smokeTest/resources`) for profile YAML, WireMock data, and suite-specific fixtures.
+Shared test data helpers and entity builders live under `src/testCommon/java/uk/gov/hmcts/darts/test/common`; prefer extending these over duplicating setup.
 
 Automated task framework code lives under `src/main/java/uk/gov/hmcts/darts/task`: task names in `task/api/AutomatedTaskName`, config classes in
 `task/config`, and lockable runners in `task/runner/impl`. Reusable agent workflows live under `skills/`; use
@@ -41,7 +43,7 @@ Operational assets stay in `charts/`, `config/`, and `infrastructure/`. Helper s
 
 Prerequisites (see `README.md` for full detail):
 
-- Java 21
+- Java 25
 - ffmpeg
 - redis
 - Optional: Azurite for local Azure Storage testing
@@ -64,8 +66,8 @@ For a full stack in Docker (API + dependencies), use `./bin/dcup` or `./bin/run-
 ## Build, Test, and Development Commands
 
 - `./gradlew build`: compiles, runs unit tests, and produces the service artifact; use before PRs.
-- `./gradlew check`: runs static analysis + unit tests (what CI typically expects as a baseline). Note: this project finalizes `check` by running the
-  `integration` test task.
+- `./gradlew check`: runs static analysis + unit tests (what CI typically expects as a baseline). Note: this project finalizes `check` by running
+  the `integration` test task.
 - `./gradlew integration`: runs integration tests (source set `integrationTest`). Add `--tests 'Pattern'` to focus.
 - `./gradlew functional`: runs functional tests (source set `functionalTest`). Add `--tests 'Pattern'` to focus.
 - `./gradlew smoke`: runs smoke tests (source set `smokeTest`). Add `--tests 'Pattern'` to focus.
@@ -101,7 +103,7 @@ OpenAPI validation:
 
 ## Coding Style & Naming Conventions
 
-Target Java 21 with Spring Boot 3.5.16 and Lombok. Gradle explicitly runs Checkstyle and PMD, and Java compilation uses `-Xlint:unchecked -Werror`:
+Target Java 25 with Spring Boot 3.5.16 and Lombok. Gradle explicitly runs Checkstyle and PMD, and Java compilation uses `-Xlint:unchecked -Werror`:
 4-space indentation, 160-character lines, fail-fast warnings.
 
 Code style in this repo is effectively:
@@ -111,9 +113,14 @@ Code style in this repo is effectively:
 - Avoid wildcard imports; keep imports ordered per IntelliJ scheme.
 - Use descriptive variable names that make the value's type or purpose explicit. `var` is allowed, but the variable name must remain clear without an
   explicit type declaration: prefer `var caseLinkImportEntity = ...` over `var entity = ...`. Apply this to production code and tests.
+- Prefer explicit types when a value's type is not obvious. Use `var` thoughtfully where the type is clear from a constructor or literal; avoid hiding the
+  return type of a method or builder call when that makes the code harder to understand.
+- Use Java streams for straightforward transformations and filtering. Prefer ordinary control flow for complex, multi-line logic when it improves
+  readability and debugging.
 
-Use constructor injection and `@Slf4j` for logging. Packages use lowercase dot notation (root `uk.gov.hmcts.darts`); classes/enums stay PascalCase and beans end
-with `Service`, `Controller`, or `Repository`.
+Use final collaborators with constructor injection, preferably Lombok's `@RequiredArgsConstructor`, and `@Slf4j` for logging. Avoid dependency field injection
+in production classes; `@Autowired` field injection is acceptable in Spring tests. Packages use lowercase dot notation (root `uk.gov.hmcts.darts`);
+classes/enums stay PascalCase and beans end with `Service`, `Controller`, or `Repository`.
 
 Program to service interfaces. Define service contracts in the owning domain's `service` package and implement them as `*ServiceImpl` classes in
 `service.impl`. Controllers and collaborating services must inject the interfaces. Keep Spring service and transaction annotations on the implementations.
@@ -145,6 +152,19 @@ contract. Reuse existing validators where applicable. Validation failures must u
   cause when wrapping an underlying failure in `DartsApiException`.
 - Test the error enum carried by `DartsApiException` and the HTTP status, error type, and title returned by the endpoint.
 
+Repository lookups returning a single entity or projection should return `Optional<>`; collection queries should return empty collections when no rows match.
+Use `getReferenceById()` when constructing a relationship from an existing ID without inspecting or changing the referenced entity. Use `findById()` when
+the entity's state must be read or changed, and remember that obtaining a reference does not check whether the ID exists.
+
+## OpenAPI Design
+
+- Choose the narrowest datatype that models the input, such as a boolean for a flag or an enum for a fixed set of values.
+- Declare input types, formats, allowed values, and size constraints in OpenAPI so validation can run before the controller method executes. Base constraints
+  on the API contract rather than inventing limits.
+- Use `minItems` / `maxItems` for array sizes and `minLength` / `maxLength` for string lengths. Represent dates as `type: string` with the appropriate `date`
+  or `date-time` format.
+- Reuse generated validation and the global HMCTS handlers instead of duplicating those checks in application code.
+
 ## Testing Guidelines
 
 JUnit 5 backs unit, integration, functional, and smoke tests. Mirror source packages and name test classes `*Test`.
@@ -160,11 +180,20 @@ Keep Jacoco coverage green in Sonar; justify any exclusions in `build.gradle` an
 - Target branch coverage for decision-heavy code; use parameterised tests for boundaries, property tests for round-trip mappers, and cover both happy/unhappy
   paths.
 - Mock external dependencies (repos, clients, UUID/time sources) to keep tests fast and deterministic.
-- Name tests `methodName_shouldExpectation_whenCondition`, with underscores separating the BDD sections. Start with the entrypoint under test, generally
-  the public method being called, then describe the expected behaviour and the circumstances that produce it. Keep names consistent with the actual assertions,
-  including for parameterised tests; for example, `addAsyncSearch_shouldReturnSearchName_whenASuccessResponseIsObtainedFromArm`.
+- Name tests `methodName_shouldExpectedBehaviour_whenConditions`, following DARTS Backend Best Practices. Start with the entry point being tested, then state
+  the expected behaviour and conditions, separating the BDD sections with underscores. For example:
+  `getJwkSource_shouldThrowAuthenticationException_whenJwkSetUriIsInvalid`.
+- Keep test names consistent with what the test actually does. For complex scenarios, use a concise BDD method name and a descriptive BDD `@DisplayName`,
+  preferably a multiline text block. The display name must capture the entry point, expectations, and conditions because reports may hide the method name.
+- Instantiate the class under test explicitly with its constructor and mocked collaborators. `@Mock` fields are fine; prefer explicit construction over
+  `@InjectMocks` so missing constructor dependencies are caught at compile time.
+- For asynchronous assertions, use bounded Awaitility polling or the existing `AwaitabilityUtil` helpers instead of fixed `Thread.sleep()` calls. Prefer
+  polling for a positive completion condition over waiting to prove that something has not happened.
+- Populate a clean database with only the state required for each integration test. Prefer `IntegrationBase` or its existing specialised subclasses and reuse
+  their database and external-system stubbing facilities. Add general-purpose helpers to shared support; keep scenario-specific setup local to the test.
 - For complex scenarios, keep the method name concise and add a multiline `@DisplayName` using Java text blocks. The display name must describe the entrypoint,
-  `SHOULD` expectations and `WHEN` conditions in full, using indented `AND` clauses where helpful. Reports may show only the display name, so it must communicate
+  `SHOULD` expectations and `WHEN` conditions in full, using indented `AND` clauses where helpful. Reports may show only the display name, so it must
+  communicate
   the complete test intent without relying on the method name.
 
 ## Code Review Guidance for Agents
@@ -190,6 +219,8 @@ Keep Jacoco coverage green in Sonar; justify any exclusions in `build.gradle` an
 - Push work to the data layer: use repository queries with pagination or projections instead of loading entire tables into memory.
 - Reuse Spring-managed clients (`JdbcTemplate`, `WebClient`, `ObjectMapper`) rather than creating per-request instances; close any manual resources via
   `try-with-resources`.
+- Prefer `java.io` streams and stream-capable SDK methods for large audio or binary payloads instead of loading complete files into memory. When changing
+  large-file flows, profile representative large files locally to confirm intermediate libraries do not buffer the entire payload.
 - Avoid chatty remote calls—reuse the Spring Cache layer (Redis when enabled, ConcurrentMap fallback locally) for reference data instead of inventing bespoke
   caches.
 - Mark read flows as `@Transactional(readOnly = true)` and prefer async event handling over busy polling to reduce locking and CPU usage.
@@ -211,6 +242,7 @@ Keep Jacoco coverage green in Sonar; justify any exclusions in `build.gradle` an
 - Each class owns one responsibility you can describe in a sentence; keep members cohesive and extract collaborators when logic diverges.
 - Prefer classes under ~500 lines and methods under ~50 lines; when code grows, extract expressive helpers.
 - Maintain the layer flow `controller → service → repository → domain/DTO`; only annotate beans that belong in each layer and avoid ad-hoc `@Autowired` usage.
+- Expose reusable feature functionality through the owning feature's non-HTTP API interface rather than coupling other features directly to its internals.
 - Limit `@Transactional` to service methods that set a boundary, keeping scopes small and purposeful.
 - Log deliberately: DEBUG for flow, INFO for lifecycle or key state changes, WARN/ERROR for problems; omit sensitive payloads.
 - Reuse utilities via dedicated helpers instead of cloning logic; inspect existing `.util` packages for candidates before writing new code, and when a method
@@ -221,6 +253,9 @@ Keep Jacoco coverage green in Sonar; justify any exclusions in `build.gradle` an
 Follow the repo log style: prefix messages with a ticket or imperative (`PO-896`, `fix(deps)`, `refactor:`) and keep them concise. Squash WIP commits so each
 change set is coherent and self-explanatory. PRs need a short description, linked Jira reference, and a tests-evidence checklist; include screenshots or API
 traces when responses or docs change. Confirm CI (Gradle, Sonar, Docker) is green before requesting review.
+
+For major and minor Renovate upgrades, review the release notes and inspect the affected code for compatibility. Before merging, log into the PR's deployed
+preview and exercise the flows affected by the dependency changes. Record the validation evidence in the PR.
 
 ## Security & Configuration Tips
 
