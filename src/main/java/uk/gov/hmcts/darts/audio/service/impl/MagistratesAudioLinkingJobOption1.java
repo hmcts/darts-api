@@ -30,6 +30,25 @@ import static uk.gov.hmcts.darts.audio.service.impl.MagistratesHearingEventSeque
 public class MagistratesAudioLinkingJobOption1 {
 
     private static final int INTERVAL_INSERT_BATCH_SIZE = 1_000;
+    private static final String EVENT_QUERY = """
+        SELECT e.eve_id, e.ctr_id, elc.cas_id, e.event_ts, eh.event_name
+        FROM darts.event e
+        JOIN darts.event_handler eh ON eh.evh_id = e.evh_id
+        JOIN darts.event_linked_case elc ON elc.eve_id = e.eve_id
+        JOIN darts.court_case cc ON cc.cas_id = elc.cas_id
+        WHERE e.is_current = true
+          AND eh.evh_id IN (39, 40, 41, 42)
+          AND elc.cas_id IS NOT NULL
+          AND e.event_ts >= ? AND e.event_ts < ?
+          AND CASE ?
+                  WHEN 'CROWN' THEN cc.case_number LIKE 'CROWN-DAY-%'
+                  WHEN 'MAGS' THEN (cc.case_number LIKE 'MAGS-DAY-%'
+                                    OR cc.case_number LIKE 'UM-%'
+                                    OR cc.case_number LIKE 'MAG-RECENT-LOAD-%')
+                  ELSE TRUE
+              END
+        ORDER BY e.ctr_id, elc.cas_id, e.event_ts, e.eve_id
+        """;
 
     private static final String CREATE_INTERVALS_TABLE = """
         CREATE TEMP TABLE mags_audio_link_intervals (
@@ -94,25 +113,12 @@ public class MagistratesAudioLinkingJobOption1 {
     public void runNightly(LocalDate date, String caseType) {
         OffsetDateTime utcDayStart = date.atStartOfDay().atOffset(ZoneOffset.UTC);
         OffsetDateTime utcDayEnd = date.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC);
-        Map<CourtroomCase, LinkedHashMap<Long, EventDetails>> eventGroups = retrieveEvents(utcDayStart, utcDayEnd, caseType);
+        Map<CourtroomCase, Map<Long, EventDetails>> eventGroups = retrieveEvents(utcDayStart, utcDayEnd, caseType);
         List<LinkingInterval> linkingIntervals = new ArrayList<>();
 
         log.info("About to run linking logic for Option 1 on {}", date);
-        for (Map.Entry<CourtroomCase, LinkedHashMap<Long, EventDetails>> entry : eventGroups.entrySet()) {
-            List<AudioInterval> intervals;
-            try {
-                intervals = validate(entry.getValue().values().stream()
-                    .map(event -> new HearingEvent(event.eventId(), event.name(), event.timestamp()))
-                    .toList());
-            } catch (IllegalStateException exception) {
-                log.error("Skipping audio linking for case {} in courtroom {}: {}",
-                          entry.getKey().caseId(), entry.getKey().courtroomId(), exception.getMessage());
-                continue;
-            }
-
-            intervals.stream()
-                .map(interval -> new LinkingInterval(entry.getKey(), interval))
-                .forEach(linkingIntervals::add);
+        for (Map.Entry<CourtroomCase, Map<Long, EventDetails>> entry : eventGroups.entrySet()) {
+            addValidatedIntervals(entry, linkingIntervals);
         }
         log.info("About to run linkIntervals for Option 1");
         LinkCounts linkCounts = linkIntervals(linkingIntervals);
@@ -121,13 +127,12 @@ public class MagistratesAudioLinkingJobOption1 {
                  eventGroups.size(), linkingIntervals.size(), linkCounts.mediaCaseLinks(), linkCounts.hearingMediaLinks());
     }
 
-    private Map<CourtroomCase, LinkedHashMap<Long, EventDetails>> retrieveEvents(OffsetDateTime utcDayStart,
-                                                                                OffsetDateTime utcDayEnd,
-                                                                                String caseType) {
-        Map<CourtroomCase, LinkedHashMap<Long, EventDetails>> groupedEvents = new LinkedHashMap<>();
+    private Map<CourtroomCase, Map<Long, EventDetails>> retrieveEvents(OffsetDateTime utcDayStart,
+                                                                       OffsetDateTime utcDayEnd,
+                                                                       String caseType) {
+        Map<CourtroomCase, Map<Long, EventDetails>> groupedEvents = new LinkedHashMap<>();
         log.info("About to run EVENT_QUERY for Option 1");
         jdbcTemplate.query(EVENT_QUERY, resultSet -> {
-            // todo consider filtering for only mags events as well
             CourtroomCase group = new CourtroomCase(
                 resultSet.getInt("ctr_id"),
                 resultSet.getLong("cas_id")
@@ -140,6 +145,24 @@ public class MagistratesAudioLinkingJobOption1 {
         }, utcDayStart, utcDayEnd, caseType);
         log.info("Finished EVENT_QUERY for Option 1");
         return groupedEvents;
+    }
+
+    private void addValidatedIntervals(Map.Entry<CourtroomCase, Map<Long, EventDetails>> entry,
+                                       List<LinkingInterval> linkingIntervals) {
+        List<AudioInterval> intervals;
+        try {
+            intervals = validate(entry.getValue().values().stream()
+                .map(event -> new HearingEvent(event.eventId(), event.name(), event.timestamp()))
+                .toList());
+        } catch (IllegalStateException exception) {
+            log.error("Skipping audio linking for case {} in courtroom {}: {}",
+                      entry.getKey().caseId(), entry.getKey().courtroomId(), exception.getMessage());
+            return;
+        }
+
+        linkingIntervals.addAll(intervals.stream()
+            .map(interval -> new LinkingInterval(entry.getKey(), interval))
+            .toList());
     }
 
     private LinkCounts linkIntervals(List<LinkingInterval> linkingIntervals) {
@@ -227,26 +250,6 @@ public class MagistratesAudioLinkingJobOption1 {
             log.warn("Unable to clean up temporary magistrates audio-linking tables", exception);
         }
     }
-
-    private static final String EVENT_QUERY = """
-        SELECT e.eve_id, e.ctr_id, elc.cas_id, e.event_ts, eh.event_name
-        FROM darts.event e
-        JOIN darts.event_handler eh ON eh.evh_id = e.evh_id
-        JOIN darts.event_linked_case elc ON elc.eve_id = e.eve_id
-        JOIN darts.court_case cc ON cc.cas_id = elc.cas_id
-        WHERE e.is_current = true
-          AND eh.evh_id IN (39, 40, 41, 42)
-          AND elc.cas_id IS NOT NULL
-          AND e.event_ts >= ? AND e.event_ts < ?
-          AND CASE ?
-                  WHEN 'CROWN' THEN cc.case_number LIKE 'CROWN-DAY-%'
-                  WHEN 'MAGS' THEN (cc.case_number LIKE 'MAGS-DAY-%'
-                                    OR cc.case_number LIKE 'UM-%'
-                                    OR cc.case_number LIKE 'MAG-RECENT-LOAD-%')
-                  ELSE TRUE
-              END
-        ORDER BY e.ctr_id, elc.cas_id, e.event_ts, e.eve_id
-        """;
 
     private record CourtroomCase(int courtroomId, long caseId) {
     }

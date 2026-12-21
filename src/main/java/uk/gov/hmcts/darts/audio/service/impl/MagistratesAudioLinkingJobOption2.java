@@ -92,35 +92,21 @@ public class MagistratesAudioLinkingJobOption2 {
     public void runNightly(LocalDate date, String caseType) {
         OffsetDateTime utcDayStart = date.atStartOfDay().atOffset(ZoneOffset.UTC);
         OffsetDateTime utcDayEnd = date.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC);
-        Map<CourtroomCase, LinkedHashMap<Long, EventDetails>> eventGroups = retrieveEvents(utcDayStart, utcDayEnd, caseType);
+        Map<CourtroomCase, Map<Long, EventDetails>> eventGroups = retrieveEvents(utcDayStart, utcDayEnd, caseType);
 
         log.info("About to run linking logic for Option 2 on {}", date);
-        for (Map.Entry<CourtroomCase, LinkedHashMap<Long, EventDetails>> entry : eventGroups.entrySet()) {
-            List<AudioInterval> intervals;
-            try {
-                intervals = validate(entry.getValue().values().stream()
-                    .map(event -> new HearingEvent(event.eventId(), event.name(), event.timestamp()))
-                    .toList());
-            } catch (IllegalStateException exception) {
-                log.error("Skipping audio linking for case {} in courtroom {}: {}",
-                          entry.getKey().caseId(), entry.getKey().courtroomId(), exception.getMessage());
-                continue;
-            }
-
-            for (AudioInterval interval : intervals) {
-                linkIntervalToCase(entry.getKey(), interval);
-            }
+        for (Map.Entry<CourtroomCase, Map<Long, EventDetails>> entry : eventGroups.entrySet()) {
+            linkValidatedIntervals(entry);
         }
         log.info("Magistrates audio linking validated events for {} courtroom/day/case groups", eventGroups.size());
     }
 
-    private Map<CourtroomCase, LinkedHashMap<Long, EventDetails>> retrieveEvents(OffsetDateTime utcDayStart,
-                                                                                OffsetDateTime utcDayEnd,
-                                                                                String caseType) {
-        Map<CourtroomCase, LinkedHashMap<Long, EventDetails>> groupedEvents = new LinkedHashMap<>();
+    private Map<CourtroomCase, Map<Long, EventDetails>> retrieveEvents(OffsetDateTime utcDayStart,
+                                                                       OffsetDateTime utcDayEnd,
+                                                                       String caseType) {
+        Map<CourtroomCase, Map<Long, EventDetails>> groupedEvents = new LinkedHashMap<>();
         log.info("About to run EVENT_QUERY for Option 2");
         jdbcTemplate.query(EVENT_QUERY, resultSet -> {
-            // consider filtering for only mags events as well
             CourtroomCase group = new CourtroomCase(
                 resultSet.getInt("ctr_id"),
                 resultSet.getLong("cas_id")
@@ -133,6 +119,23 @@ public class MagistratesAudioLinkingJobOption2 {
         }, utcDayStart, utcDayEnd, caseType);
         log.info("Finished EVENT_QUERY for Option 2");
         return groupedEvents;
+    }
+
+    private void linkValidatedIntervals(Map.Entry<CourtroomCase, Map<Long, EventDetails>> entry) {
+        List<AudioInterval> intervals;
+        try {
+            intervals = validate(entry.getValue().values().stream()
+                .map(event -> new HearingEvent(event.eventId(), event.name(), event.timestamp()))
+                .toList());
+        } catch (IllegalStateException exception) {
+            log.error("Skipping audio linking for case {} in courtroom {}: {}",
+                      entry.getKey().caseId(), entry.getKey().courtroomId(), exception.getMessage());
+            return;
+        }
+
+        for (AudioInterval interval : intervals) {
+            linkIntervalToCase(entry.getKey(), interval);
+        }
     }
 
     private void linkIntervalToCase(CourtroomCase courtroomCase, AudioInterval interval) {

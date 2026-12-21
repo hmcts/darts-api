@@ -11,6 +11,7 @@ import uk.gov.hmcts.darts.audio.model.AddAudioMetadataRequest;
 import uk.gov.hmcts.darts.audio.service.AudioAsyncService;
 import uk.gov.hmcts.darts.audio.service.AudioUploadService;
 import uk.gov.hmcts.darts.authorisation.component.UserIdentity;
+import uk.gov.hmcts.darts.common.datamanagement.enums.DatastoreContainerType;
 import uk.gov.hmcts.darts.common.entity.CourtroomEntity;
 import uk.gov.hmcts.darts.common.entity.ExternalObjectDirectoryEntity;
 import uk.gov.hmcts.darts.common.entity.HearingEntity;
@@ -78,7 +79,7 @@ public class AudioUploadServiceImpl implements AudioUploadService {
     @Override
     public void addAudio(String blodId, AddAudioMetadataRequest addAudioMetadataRequest) {
         log.info("Starting to add audio metadata for blob with guid {}", blodId);
-        String incomingChecksum = "string";// dataManagementApi.getChecksum(DatastoreContainerType.INBOUND, blodId);
+        String incomingChecksum = dataManagementApi.getChecksum(DatastoreContainerType.INBOUND, blodId);
         if (!incomingChecksum.equals(addAudioMetadataRequest.getChecksum())) {
             log.info("About to delete the uploaded audio as checksums do not match");
             deleteUploadedAudio(blodId);
