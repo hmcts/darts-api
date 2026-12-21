@@ -503,7 +503,7 @@ class AudioUploadServiceImplTest {
         ArgumentCaptor<ExternalObjectDirectoryEntity> externalObjectDirectoryEntityArgumentCaptor =
             ArgumentCaptor.forClass(ExternalObjectDirectoryEntity.class);
 
-        verify(mediaRepository).save(mediaEntityArgumentCaptor.capture());
+        verify(mediaRepository).saveAndFlush(mediaEntityArgumentCaptor.capture());
         verify(hearingRepository, times(3)).saveAndFlush(any());
         verify(logApi).audioUploaded(addAudioMetadataRequest);
         verify(externalObjectDirectoryRepository).save(externalObjectDirectoryEntityArgumentCaptor.capture());
@@ -564,7 +564,7 @@ class AudioUploadServiceImplTest {
         ArgumentCaptor<ExternalObjectDirectoryEntity> externalObjectDirectoryEntityArgumentCaptor =
             ArgumentCaptor.forClass(ExternalObjectDirectoryEntity.class);
 
-        verify(mediaRepository).save(mediaEntityArgumentCaptor.capture());
+        verify(mediaRepository).saveAndFlush(mediaEntityArgumentCaptor.capture());
         verify(hearingRepository, times(3)).saveAndFlush(any());
         verify(logApi).audioUploaded(addAudioMetadataRequest);
         verify(externalObjectDirectoryRepository).save(externalObjectDirectoryEntityArgumentCaptor.capture());

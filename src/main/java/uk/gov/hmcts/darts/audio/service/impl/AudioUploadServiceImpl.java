@@ -97,11 +97,11 @@ public class AudioUploadServiceImpl implements AudioUploadService {
 
         List<MediaEntity> duplicatesWithDifferentChecksum = filterForMediaWithMismatchingChecksum(duplicatesToBeSuperseded, incomingChecksum);
         if (isNotEmpty(duplicatesToBeSuperseded) && isEmpty(duplicatesWithDifferentChecksum)) {
-            // try {
-            //     dataManagementApi.deleteBlobDataFromInboundContainer(blodId);
-            // } catch (AzureDeleteBlobException e) {
-            //     log.error("Failed to delete blob from inbound container with guid: {}", blodId, e);
-            // }
+            try {
+                dataManagementApi.deleteBlobDataFromInboundContainer(blodId);
+            } catch (AzureDeleteBlobException e) {
+                log.error("Failed to delete blob from inbound container with guid: {}", blodId, e);
+            }
 
             if (log.isInfoEnabled()) {
                 log.info("Exact duplicate detected based upon media metadata and checksum for media entity ids {}. Returning 200 with no changes.",
