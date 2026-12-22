@@ -141,7 +141,7 @@ public class AudioUploadServiceImpl implements AudioUploadService {
         newMediaEntity.setChecksum(checksum);
         newMediaEntity.setIsCurrent(true);
         if (mediaToSupersede.isEmpty()) {
-            // mediaRepository.save(newMediaEntity);
+            mediaRepository.save(newMediaEntity);
             newMediaEntity.setChronicleId(String.valueOf(newMediaEntity.getId()));
             log.info("First version of media added with filename {}", newMediaEntity.getMediaFile());
         } else {
@@ -154,7 +154,7 @@ public class AudioUploadServiceImpl implements AudioUploadService {
                 copyAdminActionToNewMedia(oldMediaEntity, newMediaEntity);
             }
         }
-        // newMediaEntity = mediaRepository.saveAndFlush(newMediaEntity);
+        newMediaEntity = mediaRepository.saveAndFlush(newMediaEntity);
         log.info("Saved media id {}", newMediaEntity.getId());
 
         OffsetDateTime startDate = addAudioMetadataRequest.getStartedAt();
