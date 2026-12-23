@@ -404,22 +404,24 @@ This repo contains overrides for the default dev environment configuration, cont
 The PR workflows add sign-in and sign-out callback URLs when a PR opens, reopens or receives a new push. They remove the URLs when the PR closes.
 See [on-pr.yml](.github/workflows/on-pr.yml) and [close-pr.yml](.github/workflows/close-pr.yml).
 
-API PR deployments, including Renovate PRs, use the `ApiAzure` authentication secrets listed in the [dev Helm values](charts/darts-api/values.dev.template.yaml).
+API PR deployments, including Renovate PRs, use the `ApiAzure` authentication secrets listed in
+the [dev Helm values](charts/darts-api/values.dev.template.yaml).
 Set each GitHub app ID secret to the client ID stored in its matching Key Vault secret.
 
-| App registration | GitHub app ID secret | Key Vault client ID secret |
-| --- | --- | --- |
-| Internal Entra (Justice) | `SP_APP_ID_API` | `ApiAzureADClientIdJustice` |
-| External B2C | `SP_APP_ID_API_B2C` | `ApiAzureAdB2CClientId` |
+| App registration         | GitHub app ID secret | Key Vault client ID secret  |
+|--------------------------|----------------------|-----------------------------|
+| Internal Entra (Justice) | `SP_APP_ID_API`      | `ApiAzureADClientIdJustice` |
+| External B2C             | `SP_APP_ID_API_B2C`  | `ApiAzureAdB2CClientId`     |
 
 The workflows sign in to Azure with a service principal. Give it permission to read and update the app registration for its tenant.
 
-| Azure login | Tenant ID | Service principal client ID | Service principal secret |
-| --- | --- | --- | --- |
-| Internal Entra (Justice) | `SP_TENANT_ID` | `SP_CLIENT_ID_PORTAL` | `SP_SECRET_KEY_PORTAL` |
-| External B2C | `SP_TENANT_ID_B2C` | `SP_CLIENT_ID_B2C` | `SP_SECRET_KEY_B2C` |
+| Azure login              | Tenant ID          | Service principal client ID | Service principal secret |
+|--------------------------|--------------------|-----------------------------|--------------------------|
+| Internal Entra (Justice) | `SP_TENANT_ID`     | `SP_CLIENT_ID_PORTAL`       | `SP_SECRET_KEY_PORTAL`   |
+| External B2C             | `SP_TENANT_ID_B2C` | `SP_CLIENT_ID_B2C`          | `SP_SECRET_KEY_B2C`      |
 
-`hmcts/darts-api` and `hmcts/darts-portal` share the same B2C login. Use the same B2C login values in both repositories and give the service principal permission
+`hmcts/darts-api` and `hmcts/darts-portal` share the same B2C login. Use the same B2C login values in both repositories and give the service principal
+permission
 to read and update both B2C app registrations. Each repository sets its own app ID (`SP_APP_ID_API_B2C` or `SP_APP_ID_PORTAL_B2C`).
 
 ## Staging API authentication
@@ -427,10 +429,10 @@ to read and update both B2C app registrations. Each repository sets its own app 
 The staging API uses the `PortalAzure` tenant IDs, client IDs and client secrets listed in the [staging Helm values](charts/darts-api/values.stg.template.yaml).
 Set the GitHub app ID secrets in `hmcts/darts-portal` to the matching Key Vault client IDs.
 
-| App registration | GitHub app ID secret | Key Vault client ID secret |
-| --- | --- | --- |
-| Internal Entra (Justice) | `SP_APP_ID_PORTAL` | `PortalAzureADClientIdJustice` |
-| External B2C | `SP_APP_ID_PORTAL_B2C` | `PortalAzureAdB2CClientId` |
+| App registration         | GitHub app ID secret   | Key Vault client ID secret     |
+|--------------------------|------------------------|--------------------------------|
+| Internal Entra (Justice) | `SP_APP_ID_PORTAL`     | `PortalAzureADClientIdJustice` |
+| External B2C             | `SP_APP_ID_PORTAL_B2C` | `PortalAzureAdB2CClientId`     |
 
 ## OpenAPI Validation
 
@@ -439,7 +441,7 @@ validator, you can use npm or yarn:
 
 https://github.com/IBM/openapi-validator?tab=readme-ov-file#installation
 
-To enable OpenAPI validation, the following properties are set in the application configuration:
+To lint the OpenAPI validation, the following properties are set in the application configuration:
 
 ```bash
 lint-openapi "src/main/resources/openapi/**/*.yaml"
