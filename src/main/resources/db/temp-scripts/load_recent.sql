@@ -1,22 +1,33 @@
 -- Run after delete_data_setup_courthouses_courtrooms.sql and populate_mags_day.sql.
--- This script creates recent cases, hearings, events, and links to the existing media chunks.
--- Change start_date (inclusive) and end_date (exclusive) to adjust the load range.
+-- The date range is inclusive at p_start_date and exclusive at p_end_date.
 
-SET darts_load.start_date = '2026-01-01';
-SET darts_load.end_date = '2026-01-02';
-
-BEGIN;
-
-DROP TABLE IF EXISTS mags_recent_media_links, mags_recent_media_rows, mags_recent_event_rows,
-                     mags_recent_hearings, mags_recent_case_rows, mags_recent_courtrooms,
-                     mags_recent_courthouses, mags_recent_ids, mags_recent_event_handlers;
-
-DO $$
+CREATE OR REPLACE PROCEDURE darts.load_recent(
+    p_start_date DATE,
+    p_end_date DATE
+)
+LANGUAGE plpgsql
+AS $procedure$
+DECLARE
+    v_date_count BIGINT;
+    v_courtroom_count BIGINT;
+    v_case_id BIGINT;
+    v_hearing_id BIGINT;
+    v_event_id BIGINT;
+    v_event_link_id BIGINT;
+    v_media_link_id BIGINT;
+    v_total_cases BIGINT;
+    v_total_hearings BIGINT;
+    v_total_events BIGINT;
+    v_total_media_links BIGINT;
+    v_cases_per_room_day BIGINT := 15;
+    v_hearings_per_room_day BIGINT := 14;
+    v_events_per_room_day BIGINT := 35;
+    v_media_links_per_room_day BIGINT := 36;
 BEGIN
-    IF current_setting('darts_load.start_date')::DATE >=
-       current_setting('darts_load.end_date')::DATE THEN
+    IF p_start_date IS NULL OR p_end_date IS NULL OR p_start_date >= p_end_date THEN
         RAISE EXCEPTION 'start_date must be before end_date; end_date is exclusive';
     END IF;
+
     IF NOT EXISTS (SELECT 1 FROM user_account WHERE usr_id = 0) THEN
         RAISE EXCEPTION 'System user 0 is required for generated audit fields';
     END IF;
@@ -33,8 +44,7 @@ BEGIN
         FROM courtroom rooms
         CROSS JOIN GENERATE_SERIES(
             0,
-            current_setting('darts_load.end_date')::DATE -
-                current_setting('darts_load.start_date')::DATE - 1
+            p_end_date - p_start_date - 1
         ) AS days(day_index)
         CROSS JOIN GENERATE_SERIES(0, 17) AS chunks(chunk_index)
         WHERE rooms.courtroom_name LIKE 'MAGS AUDIO LINKING COURTROOM %'
@@ -43,7 +53,7 @@ BEGIN
               FROM media existing_media
               WHERE existing_media.ctr_id = rooms.ctr_id
                 AND existing_media.media_file = 'mags-day-' || TO_CHAR(
-                    current_setting('darts_load.start_date')::DATE + days.day_index::INTEGER,
+                    p_start_date + days.day_index::INTEGER,
                     'YYYYMMDD'
                 ) || '-' || rooms.ctr_id::TEXT || '-' || chunks.chunk_index::TEXT || '.mp4'
           )
@@ -53,7 +63,10 @@ BEGIN
     IF EXISTS (SELECT 1 FROM court_case WHERE case_number LIKE 'MAG-RECENT-LOAD-%') THEN
         RAISE EXCEPTION 'Recent-load rows already exist; run cleanup_recent.sql before loading again';
     END IF;
-END; $$;
+
+    DROP TABLE IF EXISTS mags_recent_media_links, mags_recent_media_rows, mags_recent_event_rows,
+                         mags_recent_hearings, mags_recent_case_rows, mags_recent_courtrooms,
+                         mags_recent_courthouses, mags_recent_ids, mags_recent_event_handlers;
 
 CREATE TEMP TABLE mags_recent_event_handlers ON COMMIT DROP AS
 SELECT event_type, evh_id
@@ -71,50 +84,31 @@ CREATE TEMP TABLE mags_recent_ids (
     media_link_start BIGINT
 ) ON COMMIT DROP;
 
-DO $$
-DECLARE
-    start_date DATE := current_setting('darts_load.start_date')::DATE;
-    end_date DATE := current_setting('darts_load.end_date')::DATE;
-    date_count BIGINT := end_date - start_date;
-    courtroom_count BIGINT;
-    cases_per_room_day BIGINT := 15;
-    hearings_per_room_day BIGINT := 14;
-    events_per_room_day BIGINT := 35;
-    media_links_per_room_day BIGINT := 36;
-    case_id BIGINT;
-    hearing_id BIGINT;
-    event_id BIGINT;
-    event_link_id BIGINT;
-    media_link_id BIGINT;
-    total_cases BIGINT;
-    total_hearings BIGINT;
-    total_events BIGINT;
-    total_media_links BIGINT;
-BEGIN
-    SELECT COUNT(*) INTO courtroom_count
+v_date_count := p_end_date - p_start_date;
+
+    SELECT COUNT(*) INTO v_courtroom_count
     FROM courtroom
     WHERE courtroom_name LIKE 'MAGS AUDIO LINKING COURTROOM %';
 
-    total_cases := date_count * courtroom_count * cases_per_room_day;
-    total_hearings := date_count * courtroom_count * hearings_per_room_day;
-    total_events := date_count * courtroom_count * events_per_room_day;
-    total_media_links := date_count * courtroom_count * media_links_per_room_day;
+    v_total_cases := v_date_count * v_courtroom_count * v_cases_per_room_day;
+    v_total_hearings := v_date_count * v_courtroom_count * v_hearings_per_room_day;
+    v_total_events := v_date_count * v_courtroom_count * v_events_per_room_day;
+    v_total_media_links := v_date_count * v_courtroom_count * v_media_links_per_room_day;
 
-    case_id := nextval('darts.cas_seq');
-    PERFORM setval('darts.cas_seq', case_id + total_cases - 1, true);
-    hearing_id := nextval('darts.hea_seq');
-    PERFORM setval('darts.hea_seq', hearing_id + total_hearings - 1, true);
-    event_id := nextval('darts.eve_seq');
-    PERFORM setval('darts.eve_seq', event_id + total_events - 1, true);
-    event_link_id := nextval('darts.elc_seq');
-    PERFORM setval('darts.elc_seq', event_link_id + total_events - 1, true);
-    media_link_id := nextval('darts.mlc_seq');
-    PERFORM setval('darts.mlc_seq', media_link_id + total_media_links - 1, true);
+    v_case_id := nextval('darts.cas_seq');
+    PERFORM setval('darts.cas_seq', v_case_id + v_total_cases - 1, true);
+    v_hearing_id := nextval('darts.hea_seq');
+    PERFORM setval('darts.hea_seq', v_hearing_id + v_total_hearings - 1, true);
+    v_event_id := nextval('darts.eve_seq');
+    PERFORM setval('darts.eve_seq', v_event_id + v_total_events - 1, true);
+    v_event_link_id := nextval('darts.elc_seq');
+    PERFORM setval('darts.elc_seq', v_event_link_id + v_total_events - 1, true);
+    v_media_link_id := nextval('darts.mlc_seq');
+    PERFORM setval('darts.mlc_seq', v_media_link_id + v_total_media_links - 1, true);
 
     INSERT INTO mags_recent_ids VALUES (
-        case_id, hearing_id, event_id, event_link_id, media_link_id
+        v_case_id, v_hearing_id, v_event_id, v_event_link_id, v_media_link_id
     );
-END; $$;
 
 CREATE TEMP TABLE mags_recent_courthouses ON COMMIT DROP AS
 SELECT ROW_NUMBER() OVER (ORDER BY cth_id) - 1 AS courthouse_index,
@@ -134,11 +128,10 @@ WHERE room.courtroom_name LIKE 'MAGS AUDIO LINKING COURTROOM %';
 CREATE TEMP TABLE mags_recent_case_rows ON COMMIT DROP AS
 WITH days AS (
     SELECT day_index,
-           current_setting('darts_load.start_date')::DATE + day_index::INTEGER AS load_date
+           p_start_date + day_index::INTEGER AS load_date
     FROM GENERATE_SERIES(
         0,
-        current_setting('darts_load.end_date')::DATE -
-            current_setting('darts_load.start_date')::DATE - 1
+        p_end_date - p_start_date - 1
     ) AS d(day_index)
 ), case_types AS (
     SELECT case_type, case_offset
@@ -278,11 +271,10 @@ FROM mags_recent_event_rows;
 CREATE TEMP TABLE mags_recent_media_rows ON COMMIT DROP AS
 WITH days AS (
     SELECT day_index,
-           current_setting('darts_load.start_date')::DATE + day_index::INTEGER AS load_date
+           p_start_date + day_index::INTEGER AS load_date
     FROM GENERATE_SERIES(
         0,
-        current_setting('darts_load.end_date')::DATE -
-            current_setting('darts_load.start_date')::DATE - 1
+        p_end_date - p_start_date - 1
     ) AS d(day_index)
 ), matching_media AS (
     SELECT days.day_index, days.load_date,
@@ -358,4 +350,8 @@ SELECT hea_id, med_id
 FROM mags_recent_media_links
 WHERE hea_id IS NOT NULL;
 
-COMMIT;
+END;
+$procedure$;
+
+-- Example: load 1 January 2026 only (end date is exclusive).
+-- CALL darts.load_recent(DATE '2026-01-01', DATE '2026-01-02');
